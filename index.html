@@ -73,6 +73,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #E8E2D4;vertical-a
 const API = 'https://mzyxiacjpgtbmxnndldk.supabase.co/functions/v1/haixun-api';
 const LINE_URL = 'https://line.me/R/ti/p/@369vmmzg';
 const app = document.getElementById('app');
+const show = (...kids) => app.replaceChildren(...kids.flat().filter(x => x !== null && x !== undefined && x !== false));
 const store = { get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} }, del(k){ try { localStorage.removeItem(k); } catch {} } };
 
 async function api(action, body = {}) {
@@ -104,7 +105,7 @@ function note(kind, text) { return el('div', { class: 'msg ' + kind, text, role:
 
 // ---------- 首頁 ----------
 function viewHome() {
-  app.replaceChildren(
+  show(
     el('h1', { text: '客人在脆上找你，我們幫你接住' }),
     el('p', { text: '每天在脆上找正在問你這一行的人，用你的口氣留言，把人帶進你的官方 LINE。你什麼都不用做，每天看戰報就好。' }),
     el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 8px' },
@@ -142,13 +143,13 @@ function viewApply(q) {
     const r = await api('apply', body);
     btn.disabled = false; btn.textContent = '送出申請';
     if (!r.ok) return box.append(note('bad', r.error || '送出失敗，請再試一次'));
-    app.replaceChildren(el('h1', { text: '收到了' }), note('ok', r.message || '已收到'),
+    show(el('h1', { text: '收到了' }), note('ok', r.message || '已收到'),
       r.ref_code_valid === false ? note('bad', '你填的推薦碼找不到，我們審核時會再跟你確認。') : null,
       el('p', { text: '接下來由我們審核資料、確認留言語氣，通常 1 到 2 個工作天。通過後會傳你的專屬連結給你。' }),
       el('a', { class: 'btn', href: LINE_URL, text: '加入官方 LINE 等通知' }));
     window.scrollTo(0, 0);
   });
-  app.replaceChildren(
+  show(
     el('h1', { text: '線上開通' }),
     el('p', { text: '大約十分鐘。全程不需要給我們任何帳號密碼。' }),
     el('div', { class: 'card' },
@@ -182,7 +183,7 @@ async function loadMe() {
   ME = r; return ME;
 }
 function needKey() {
-  app.replaceChildren(el('h1', { text: '請用你的專屬連結進來' }),
+  show(el('h1', { text: '請用你的專屬連結進來' }),
     el('p', { text: '這一頁只有開通的商家看得到。請點我們在 LINE 傳給你的專屬連結，點過一次，這支手機之後就會記得你。' }),
     ME && ME.error ? note('bad', ME.error) : null,
     el('a', { class: 'btn', href: LINE_URL, text: '到 LINE 找我們' }), document.createTextNode(' '),
@@ -213,7 +214,7 @@ function pauseBox() {
     el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, b, el('a', { class: 'btn line', href: LINE_URL, text: '到 LINE 找我們' })), box);
 }
 function viewReport() {
-  app.replaceChildren(shopHead(), el('h2', { text: '今天' }), statGrid(ME.today),
+  show(shopHead(), el('h2', { text: '今天' }), statGrid(ME.today),
     !ME.updated_at ? note('ok', '數字每天更新一次。剛開通的前一兩天還不會有資料。') : null,
     el('h2', { text: '需要我們' }), pauseBox());
 }
@@ -224,13 +225,13 @@ function viewResults() {
     b.addEventListener('click', () => { RANGE = k; viewResults(); }); return b;
   }));
   const rows = ME.days.map(d => el('tr', {}, el('td', { text: d.day.slice(5).replace('-', '/') }), el('td', { text: d.found }), el('td', { text: d.sent }), el('td', { text: d.replied }), el('td', { text: d.line_added === null ? '統計中' : d.line_added })));
-  app.replaceChildren(shopHead(), tabs, statGrid(ME[RANGE]),
+  show(shopHead(), tabs, statGrid(ME[RANGE]),
     el('p', { class: 'hint', text: '「加進你的 LINE」是用你官方 LINE 的好友數變化來看，只能說跟海巡有相關，不能當成百分之百的證明。' }),
     el('h2', { text: '每天的數字' }),
     rows.length ? el('div', { class: 'card scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ['日期', '找到', '留言', '有回', '加 LINE'].map(t => el('th', { text: t })))), el('tbody', {}, rows))) : el('div', { class: 'card' }, el('p', { text: '還沒有資料。' })));
 }
 async function viewShops() {
-  app.replaceChildren(ME && ME.ok ? shopHead() : null, el('h2', { text: '系統裡的商家' }), el('p', { text: '讀取中…' }));
+  show(ME && ME.ok ? shopHead() : null, el('h2', { text: '系統裡的商家' }), el('p', { text: '讀取中…' }));
   const r = await api('directory');
   const list = r.ok ? r.shops.map(s => el('div', { class: 'row' }, el('div', {}, el('b', { text: s.name }), el('div', { class: 'hint', text: [s.category, s.region].filter(Boolean).join('・') })))) : [note('bad', r.error)];
   const box = el('div'), ta = el('textarea', { id: 'need', maxlength: 300, placeholder: '例：想拍新品照、要幫員工規劃保險' });
@@ -242,7 +243,7 @@ async function viewShops() {
     if (!x.ok) return box.append(note('bad', x.error));
     ta.value = ''; box.append(note('ok', '收到了，我們會幫你問問看系統裡的商家。'));
   });
-  app.replaceChildren(ME && ME.ok ? shopHead() : null, el('h2', { text: '系統裡的商家' }), el('div', { class: 'card' }, list),
+  show(ME && ME.ok ? shopHead() : null, el('h2', { text: '系統裡的商家' }), el('div', { class: 'card' }, list),
     ME && ME.ok ? el('div', { class: 'card' }, el('b', { text: '你有什麼需求' }), el('p', { text: '寫一句就好，我們幫你找系統裡合適的商家。' }), el('label', { for: 'need', text: '需求' }), ta, el('div', { style: 'margin-top:12px' }, b), box) : null);
 }
 function viewRefer() {
@@ -252,7 +253,7 @@ function viewRefer() {
   const copy = el('button', { class: 'btn', type: 'button', text: '複製我的推薦連結' });
   copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); box.replaceChildren(note('ok', '已複製，貼給朋友就可以了。')); } catch { box.replaceChildren(note('ok', '請長按下面的連結複製。')); } });
   const tier = (n, p) => el('div', { class: 'card stat', style: 'margin:0;text-align:center' + (r.pct === p ? ';background:var(--gold)' : '') }, el('small', { text: '推薦 ' + n + ' 家' }), el('b', { text: '折 ' + p + '%', style: 'font-size:22px' }));
-  app.replaceChildren(shopHead(),
+  show(shopHead(),
     el('h2', { text: '推薦朋友，自己的月費打折' }),
     el('div', { class: 'grid3' }, tier(1, 15), tier(2, 30), tier(3, 50)),
     el('div', { class: 'card', style: 'margin-top:12px' }, el('div', { class: 'row' }, el('span', { text: '目前折扣' }), el('b', { text: r.frozen ? '暫停計算' : '折 ' + r.pct + '%' })),
@@ -266,7 +267,7 @@ function viewRefer() {
 }
 function viewBill() {
   const b = ME.billing;
-  app.replaceChildren(shopHead(), el('h2', { text: '這個月' }),
+  show(shopHead(), el('h2', { text: '這個月' }),
     el('div', { class: 'card' },
       el('div', { class: 'row' }, el('span', { text: '月費' }), el('b', { text: b.monthly_fee ? b.monthly_fee.toLocaleString() + ' 元' : '依你的方案' })),
       el('div', { class: 'row' }, el('span', { text: '推薦折扣' }), el('b', { text: b.discount_pct ? '折 ' + b.discount_pct + '%' : '目前沒有' })),
@@ -282,9 +283,9 @@ async function viewAdmin() {
     const inp = el('input', { id: 'ak', type: 'text', autocomplete: 'off', placeholder: '貼上管理金鑰' }), box = el('div');
     const b = el('button', { class: 'btn', type: 'button', text: '進入' });
     b.addEventListener('click', async () => { const r = await api('overview', { admin_key: inp.value.trim() }); if (!r.ok) return box.replaceChildren(note('bad', r.error)); store.set('hx_admin', inp.value.trim()); viewAdmin(); });
-    return app.replaceChildren(el('h1', { text: '管理頁' }), el('p', { text: '只有我們自己人能進來。金鑰只存在這台裝置。' }), el('label', { for: 'ak', text: '管理金鑰' }), inp, el('div', { style: 'margin-top:12px' }, b), box);
+    return show(el('h1', { text: '管理頁' }), el('p', { text: '只有我們自己人能進來。金鑰只存在這台裝置。' }), el('label', { for: 'ak', text: '管理金鑰' }), inp, el('div', { style: 'margin-top:12px' }, b), box);
   }
-  app.replaceChildren(el('h1', { text: '管理頁' }), el('p', { text: '讀取中…' }));
+  show(el('h1', { text: '管理頁' }), el('p', { text: '讀取中…' }));
   const r = await api('overview', { admin_key: key });
   if (!r.ok) { store.del('hx_admin'); return viewAdmin(); }
   const msg = el('div');
@@ -321,7 +322,7 @@ async function viewAdmin() {
   const needs = r.needs.map(n => el('div', { class: 'row' }, el('div', {}, el('b', { text: n.name || '不明' }), el('div', { text: n.need })), el('button', { class: 'btn line small', type: 'button', text: '已處理', onclick: () => act('handle_need', { id: n.id }, '已標記處理') })));
   const names = { obs_days: '滿幾天才計入', grace_days: '離開後保留名額幾天（0＝當天降）', cap_months: '每家最多折幾個月（0＝不限）', rejoin_block_days: '離開後幾天內回來不算新推薦', pct_1: '推薦 1 家折幾趴', pct_2: '推薦 2 家折幾趴', pct_3: '推薦 3 家折幾趴', monthly_fee: '正式月費（元，0＝未定）' };
   const sets = r.settings.map(s => { const i = el('input', { type: 'number', min: 0, value: s.value, 'aria-label': names[s.key] || s.key }); return el('div', { class: 'row' }, el('span', { text: names[s.key] || s.key, style: 'flex:1' }), el('div', { style: 'width:110px' }, i), el('button', { class: 'btn line small', type: 'button', text: '存', onclick: () => act('set_setting', { key: s.key, value: Number(i.value) }, '設定已更新') })); });
-  app.replaceChildren(el('h1', { text: '管理頁' }), msg,
+  show(el('h1', { text: '管理頁' }), msg,
     el('h2', { text: '待審核的申請（' + apps.length + '）' }), apps.length ? apps : el('div', { class: 'card' }, el('p', { text: '目前沒有。' })),
     el('h2', { text: '商家的需求（' + needs.length + '）' }), el('div', { class: 'card' }, needs.length ? needs : el('p', { text: '目前沒有。' })),
     el('h2', { text: '商家（' + shops.length + '）' }), shops,
@@ -340,7 +341,7 @@ async function render() {
   if (route === 'apply') return viewApply(q);
   if (route === 'admin') return viewAdmin();
   if (mine.includes(route)) {
-    if (!ME || !ME.ok) { app.replaceChildren(el('p', { text: '讀取中…' })); await loadMe(); }
+    if (!ME || !ME.ok) { show(el('p', { text: '讀取中…' })); await loadMe(); }
     if (route === 'shops') return viewShops();
     if (!ME || !ME.ok) { document.getElementById('nav').classList.add('hide'); return needKey(); }
     return ({ report: viewReport, results: viewResults, refer: viewRefer, bill: viewBill })[route]();
