@@ -99,7 +99,7 @@ function parseHash() {
   return { route: route || 'home', q };
 }
 function fmtTime(s) { if (!s) return '還沒有資料'; const d = new Date(s); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-const STATUS = { pending: ['待審核', 'warn'], trial: ['試做中', 'warn'], active: ['進行中', 'ok'], paused: ['暫停中', 'warn'], overdue: ['欠費', 'bad'], left: ['已離開', 'bad'] };
+const STATUS = { pending: ['待審核', 'warn'], trial: ['試做中', 'warn'], active: ['進行中', 'ok'], paused: ['暫停中', 'warn'], overdue: ['補繳中', 'bad'], left: ['已出局', 'bad'] };
 function statusTag(s) { const [t, c] = STATUS[s] || [s, '']; return el('span', { class: 'tag ' + c, text: t }); }
 function note(kind, text) { return el('div', { class: 'msg ' + kind, text, role: 'status' }); }
 
@@ -255,13 +255,13 @@ function viewRefer() {
   const own = r.list.filter(x => x.source !== 'team'), team = r.list.filter(x => x.source === 'team');
   const done = Math.min(2, r.counted), grad = r.counted >= 2;
   const tile = (t, v, on) => el('div', { class: 'card stat', style: 'margin:0;text-align:center' + (on ? ';background:var(--gold)' : '') }, el('small', { text: t }), el('b', { text: v, style: 'font-size:20px' }));
-  const rows = (a, empty) => a.length ? a.map(x => el('div', { class: 'row' }, el('span', { text: x.name + (x.via ? '（' + x.via + ' 推薦）' : '') }), el('span', { class: 'tag ' + (x.paying ? 'ok' : 'warn'), text: x.status }))) : el('p', { text: empty });
+  const rows = (a, empty) => a.length ? a.map(x => el('div', { class: 'row' }, el('span', { text: x.name + (x.via ? '（' + x.via + ' 推薦）' : '') }), el('span', { class: 'tag ' + (x.paying ? 'ok' : 'warn'), text: x.status + (x.slot && !x.done ? '｜已付 ' + x.paid_n + '/' + x.need_n + ' 個月' : (x.done ? '｜已完成' : '')) }))) : el('p', { text: empty });
   show(shopHead(),
     el('h2', { text: '推薦朋友，每個月領回饋' }),
     el('div', { class: 'grid3' }, tile('前兩家', '各 25%', !grad), tile('推滿兩家後', '每家 50%', grad), tile('朋友的前兩家', '你也 25%', false)),
     el('div', { class: 'card', style: 'margin-top:12px' },
       el('div', { class: 'row' }, el('span', { text: '目前每月回饋' }), el('b', { text: r.frozen ? '暫停計算' : '月費的 ' + r.pct + '%' })),
-      el('div', { class: 'row' }, el('span', { text: '前兩家進度' }), el('b', { text: done + ' / 2 家' })),
+      el('div', { class: 'row' }, el('span', { text: '已完成的家數' }), el('b', { text: done + ' / 2 家' })),
       el('div', { class: 'row' }, el('span', { text: '我的資格' }), el('b', { text: grad ? '已升級，每家 50%' : '再 ' + (2 - done) + ' 家就升級' })),
       r.frozen ? el('p', { class: 'hint', text: '你的帳號目前不是進行中，回饋先暫停，恢復後再計算。' }) : null),
     el('div', { class: 'card' }, el('b', { text: '我的推薦碼：' + s.ref_code }), el('p', { class: 'hint', style: 'word-break:break-all', text: link }), copy, box),
@@ -270,16 +270,21 @@ function viewRefer() {
     el('h2', { text: '朋友推薦的，我也有份' }),
     el('div', { class: 'card' }, rows(team, '你推薦的朋友再去推薦別人，他的前兩家會出現在這裡。')),
     el('h2', { text: '規則' }),
-    el('div', { class: 'card' }, ['回饋照對方每月月費的趴數算，對方有付月費的月份才有。', '你推薦的前兩家：你拿 25%，你的推薦人也拿 25%。', '兩家都轉正式滿 14 天，你就升級：之後每推薦一家都拿 50%。升級後資格永久，前兩家之後離開也不影響。', '你推薦的朋友再去推薦，他的前兩家你也各拿 25%；他升級之後的就全歸他。', '對方在試做期、觀察期、暫停、欠費或離開的月份不發。', '滿 14 天後推薦人就固定，不能更換。', '自己欠費或暫停時，回饋先暫停。'].map(t => el('p', { text: '・' + t, style: 'margin:0 0 6px' }))));
+    el('div', { class: 'card' }, ['回饋照對方每月月費的趴數算，對方那個月有付才有。', '你推薦的前兩家：你拿 25%，你的推薦人也拿 25%。', '一家實際付滿 3 個月才算「完成」。完成兩家你就升級：之後每推薦一家都拿 50%。升級後資格永久，前兩家之後出局也不影響。', '還沒升級前，如果前兩家有人沒付滿就出局，位置會讓出來，由你推薦的下一家補上。', '你推薦的朋友再去推薦，他的前兩家你也各拿 25%；他升級之後的就全歸他。', '月費逾期：當天回饋停發、服務暫停，有 7 天可以補繳；過了就出局。', '出局之後不能再加入，換店名也一樣。', '滿 14 天後推薦人就固定，不能更換。', '自己補繳中或暫停時，回饋先暫停。'].map(t => el('p', { text: '・' + t, style: 'margin:0 0 6px' }))));
 }
 function viewBill() {
-  const b = ME.billing;
+  const b = ME.billing, st = ME.shop.status;
+  const months = b.paid_months || [];
+  const now = b.internal ? '自己的品牌，不用繳' : st === 'left' ? '已出局' : b.this_month_paid ? '這個月已付' : st === 'overdue' ? '逾期，補繳中' : '這個月還沒付';
   show(shopHead(), el('h2', { text: '這個月' }),
     el('div', { class: 'card' },
       el('div', { class: 'row' }, el('span', { text: '月費' }), el('b', { text: b.monthly_fee ? b.monthly_fee.toLocaleString() + ' 元' : '依你的方案' })),
+      el('div', { class: 'row' }, el('span', { text: '繳費狀況' }), el('span', { class: 'tag ' + (b.internal || b.this_month_paid ? 'ok' : 'bad'), text: now })),
       el('div', { class: 'row' }, el('span', { text: '推薦回饋' }), el('b', { text: b.discount_pct ? '月費的 ' + b.discount_pct + '%' : '目前沒有' })),
-      el('div', { class: 'row' }, el('span', { text: '應付金額' }), el('b', { style: 'font-size:22px', text: '我們會在 LINE 通知你' }))),
-    el('p', { class: 'hint', text: '目前由我們人工對帳。帳單有疑問，請到 LINE 找我們。' }),
+      st === 'overdue' ? el('p', { class: 'hint', text: '月費已逾期，海巡先暫停。請在 ' + b.grace_days + ' 天內補繳，過了就會出局，出局後不能再加入。' }) : null),
+    b.internal ? null : el('h2', { text: '繳費紀錄' }),
+    b.internal ? null : el('div', { class: 'card' }, months.length ? months.map(m => el('div', { class: 'row' }, el('span', { text: m.replace('-', ' 年 ') + ' 月' }), el('span', { class: 'tag ok', text: '已付' }))) : el('p', { text: '還沒有繳費紀錄。' })),
+    el('p', { class: 'hint', text: '每月 ' + b.due_day + ' 號前繳月費。目前由我們人工對帳，收到後會幫你記上去。' }),
     el('a', { class: 'btn line', href: LINE_URL, text: '到 LINE 找我們' }));
 }
 
@@ -305,6 +310,7 @@ async function viewAdmin() {
     el('p', { text: '可以說：' + (a.can_say || '沒填') }), el('p', { text: '不能說：' + (a.cannot_say || '沒填') }), el('p', { text: '推薦碼：' + (a.ref_code_used || '沒有') }),
     el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
       el('button', { class: 'btn small', type: 'button', text: '通過（先進試做）', onclick: () => act('approve_app', { id: a.id }, '已通過，商家已建立') }),
+      el('button', { class: 'btn line small', type: 'button', text: '開例外通過（出局過的人）', onclick: () => act('approve_app', { id: a.id, readmit: true }, '已開例外通過，不算任何人的推薦') }),
       el('button', { class: 'btn line small', type: 'button', text: '不通過', onclick: () => act('reject_app', { id: a.id }, '已標記不通過') }))));
   const shops = r.merchants.map(m => {
     const sel = el('select', { 'aria-label': m.name + ' 的狀態' }, Object.entries(STATUS).map(([k, [t]]) => { const o = el('option', { value: k, text: t }); if (k === m.status) o.selected = true; return o; }));
@@ -317,6 +323,10 @@ async function viewAdmin() {
       el('div', { class: 'hint', text: '推薦碼 ' + m.ref_code + '｜推薦人：' + (m.referrer_name || '沒有') + '｜轉正式：' + (m.active_since ? String(m.active_since).slice(0, 10) : '還沒') + '｜數字更新：' + fmtTime(m.stats_updated) }),
       el('p', { style: 'margin-top:8px', text: '回饋：' + (d.frozen ? '暫停計算' : '月費的 ' + d.pct + '%') + '（完成 ' + d.counted + ' 家' + (d.counted >= 2 ? '，已升級' : '') + '）' }),
       d.detail.length ? el('div', {}, d.detail.map(x => el('div', { class: 'hint', text: '・' + x.name + (x.via ? '（' + x.via + ' 推薦）' : '') + '：' + x.status }))) : null,
+      m.internal ? null : el('div', { class: 'row', style: 'margin-top:8px' }, el('span', { text: r.month.replace('-', ' 年 ') + ' 月月費' }), el('span', { class: 'tag ' + (m.this_month_paid ? 'ok' : 'bad'), text: m.this_month_paid ? '已收' : '還沒收' })),
+      m.internal || m.status === 'left' ? null : el('div', { style: 'margin-top:8px' }, el('button', { class: 'btn small', type: 'button', text: m.this_month_paid ? '取消這個月的收款紀錄' : '這個月已收款', onclick: () => act('set_paid', { merchant_id: m.id, month: r.month, paid: !m.this_month_paid }, m.name + ' 的收款已更新') })),
+      m.internal ? null : el('div', { class: 'hint', text: '付過的月份：' + ((m.paid_months || []).join('、') || '還沒有') }),
+      m.status === 'left' ? el('div', { style: 'margin-top:8px' }, el('button', { class: 'btn line small', type: 'button', text: '開例外讓他回來', onclick: () => act('set_status', { merchant_id: m.id, status: 'active', readmit: true }, m.name + ' 已開例外回來，不算任何人的推薦') })) : null,
       el('label', { text: '改狀態' }), el('div', { class: 'grid2' }, sel, day),
       el('div', { style: 'margin-top:8px' }, el('button', { class: 'btn small', type: 'button', text: '儲存狀態', onclick: () => act('set_status', { merchant_id: m.id, status: sel.value, day: day.value || undefined }, m.name + ' 的狀態已更新') })),
       el('label', { text: '改推薦人（留空白＝沒有推薦人）' }), ref,
@@ -327,7 +337,7 @@ async function viewAdmin() {
         el('button', { class: 'btn line small', type: 'button', text: '看變動紀錄', onclick: async () => { const x = await api('ledger', { admin_key: key, merchant_id: m.id }); msg.replaceChildren(el('div', { class: 'card' }, el('b', { text: m.name + ' 的變動紀錄' }), x.ok && x.rows.length ? x.rows.map(l => el('div', { class: 'hint', text: fmtTime(l.at) + '｜' + l.event + '｜' + JSON.stringify(l.detail) })) : el('p', { text: '沒有紀錄' }))); window.scrollTo(0, 0); } })));
   });
   const needs = r.needs.map(n => el('div', { class: 'row' }, el('div', {}, el('b', { text: n.name || '不明' }), el('div', { text: n.need })), el('button', { class: 'btn line small', type: 'button', text: '已處理', onclick: () => act('handle_need', { id: n.id }, '已標記處理') })));
-  const names = { obs_days: '轉正式滿幾天才算完成', rejoin_block_days: '離開後幾天內回來不算新推薦', share_first: '前兩家：推薦人和上一手各拿幾趴', share_full: '升級後每家拿幾趴', monthly_fee: '正式月費（元，0＝未定）' };
+  const names = { obs_days: '轉正式滿幾天後不能換推薦人', due_day: '每月幾號前要繳', grace_pay_days: '逾期後可以補繳幾天', done_paid_months: '付滿幾個月才算完成', share_first: '前兩家：推薦人和上一手各拿幾趴', share_full: '升級後每家拿幾趴', monthly_fee: '正式月費（元，0＝未定）' };
   const sets = r.settings.map(s => { const i = el('input', { type: 'number', min: 0, value: s.value, 'aria-label': names[s.key] || s.key }); return el('div', { class: 'row' }, el('span', { text: names[s.key] || s.key, style: 'flex:1' }), el('div', { style: 'width:110px' }, i), el('button', { class: 'btn line small', type: 'button', text: '存', onclick: () => act('set_setting', { key: s.key, value: Number(i.value) }, '設定已更新') })); });
   show(el('h1', { text: '管理頁' }), msg,
     el('h2', { text: '待審核的申請（' + apps.length + '）' }), apps.length ? apps : el('div', { class: 'card' }, el('p', { text: '目前沒有。' })),
