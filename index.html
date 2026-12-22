@@ -139,32 +139,41 @@ function viewApply(q) {
     const body = {}; for (const k in f) body[k] = f[k].value.trim();
     if (!body.shop_name) return box.append(note('bad', '請填店名'));
     if (!/^[0-9+\-() ]{8,20}$/.test(body.phone)) return box.append(note('bad', '請填可以聯絡到你的電話'));
+    const handle = v => (v || '').replace(/^https?:\/\/(www\.)?(threads\.(net|com)|instagram\.com)\//i, '').replace(/[\/?].*$/, '').replace(/^@+/, '').trim();
+    const th = handle(body.threads), ig = handle(body.ig);
+    if (!/^[A-Za-z0-9._]{1,30}$/.test(th)) return box.append(note('bad', '請填脆的帳號，例如 @abc.shop'));
+    if (body.ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) return box.append(note('bad', 'IG 帳號格式不對，例如 @abc.shop'));
+    body.can_say = JSON.stringify({ threads: th, ig: ig, tone: body.tone || '' });
+    delete body.threads; delete body.ig; delete body.tone;
     btn.disabled = true; btn.textContent = '送出中…';
     const r = await api('apply', body);
     btn.disabled = false; btn.textContent = '送出申請';
     if (!r.ok) return box.append(note('bad', r.error || '送出失敗，請再試一次'));
     show(el('h1', { text: '收到了' }), note('ok', r.message || '已收到'),
       r.ref_code_valid === false ? note('bad', '你填的推薦碼找不到，我們審核時會再跟你確認。') : null,
-      el('p', { text: '接下來由我們審核資料、確認留言語氣，通常 1 到 2 個工作天。通過後會傳你的專屬連結給你。' }),
+      el('p', { text: '接下來只剩一步：在你的脆按一次「同意授權」，我們才能用你的帳號留言。圖解會在官方 LINE 傳給你，照著按就好，不用給我們帳號密碼。' }),
+      el('p', { text: '審核通常 1 到 2 個工作天，通過後會傳你的專屬連結。' }),
       el('a', { class: 'btn', href: LINE_URL, text: '加入官方 LINE 等通知' }));
     window.scrollTo(0, 0);
   });
   show(
     el('h1', { text: '線上開通' }),
-    el('p', { text: '大約十分鐘。全程不需要給我們任何帳號密碼。' }),
+    el('p', { text: '大約 3 分鐘，共 11 格。全程不需要給我們任何帳號密碼。' }),
     el('div', { class: 'card' },
       el('b', { text: '一、你的店' }),
       field('shop_name', '店名', { max: 60 }), field('owner_name', '負責人', { max: 40 }),
       field('phone', '聯絡電話', { mode: 'tel', max: 20 }),
-      field('category', '行業', { ph: '例：美容、床墊、包裝', max: 40 }), field('region', '服務地區', { ph: '例：桃園', max: 40 })),
+      field('category', '行業（你賣什麼）', { ph: '例：美容、床墊、包裝', max: 40 }), field('region', '服務地區', { ph: '例：桃園', max: 40 })),
     el('div', { class: 'card' },
-      el('b', { text: '二、怎麼找到你的客人' }),
-      field('customer_phrases', '客人常說的話（寫 3 到 5 句）', { area: true, ph: '例：眉毛好難畫、想做霧眉會痛嗎', max: 1000, hint: '我們會拿這些話去脆上找人。' }),
-      field('official_line', '你的官方 LINE', { ph: '例：@abc1234', max: 80, hint: '留言會把客人帶到這裡。' })),
+      el('b', { text: '二、你的帳號' }),
+      field('threads', '脆的帳號', { ph: '例：@abc.shop', max: 60, hint: '我們會用這個帳號去留言。' }),
+      field('ig', 'IG 帳號', { ph: '例：@abc.shop', max: 60, hint: '客人想看影片時，我們從這裡挑你拍過的給他。沒有可以不填。' }),
+      field('official_line', '官方 LINE', { ph: '例：@abc1234', max: 80, hint: '留言會把客人帶到這裡。' })),
     el('div', { class: 'card' },
-      el('b', { text: '三、能說和不能說' }),
-      field('can_say', '可以說的', { area: true, ph: '例：首次體驗優惠、營業時間、有停車位', max: 1500 }),
-      field('cannot_say', '不能說的', { area: true, ph: '例：不能保證效果、不報價', max: 1500, hint: '我們只說你確認過的事。這份清單由你負責內容正確。' })),
+      el('b', { text: '三、怎麼幫你說話' }),
+      field('customer_phrases', '客人常問你的話（寫 3 句）', { area: true, ph: '例：眉毛好難畫、想做霧眉會痛嗎、多久要補色', max: 1000, hint: '我們會拿這些話去脆上找人。' }),
+      field('tone', '你平常會跟客人說的一句話', { area: true, ph: '例：不急啦，先來店裡看看再決定', max: 300, hint: '照你平常講話的樣子寫，留言才會像你。' }),
+      field('cannot_say', '絕對不能說的', { area: true, ph: '例：不能保證效果、不報價', max: 1500, hint: '我們不會說這些。這份清單由你負責內容正確。' })),
     el('div', { class: 'card' },
       el('b', { text: '四、推薦碼（沒有可以不填）' }),
       field('ref_code', '推薦碼', { max: 12, value: (q.ref || '').toUpperCase() })),
@@ -304,8 +313,9 @@ async function viewAdmin() {
   const base = location.origin + location.pathname;
   const apps = r.applications.map(a => el('div', { class: 'card' },
     el('b', { text: a.shop_name }), el('div', { class: 'hint', text: [a.owner_name, a.phone, a.category, a.region].filter(Boolean).join('・') }),
-    el('p', { style: 'margin-top:8px', text: '客人常說：' + (a.customer_phrases || '沒填') }), el('p', { text: '官方 LINE：' + (a.official_line || '沒填') }),
-    el('p', { text: '可以說：' + (a.can_say || '沒填') }), el('p', { text: '不能說：' + (a.cannot_say || '沒填') }), el('p', { text: '推薦碼：' + (a.ref_code_used || '沒有') }),
+    el('p', { style: 'margin-top:8px', text: '脆帳號：' + (a.threads_handle ? '@' + a.threads_handle : '沒填') + '｜IG：' + (a.ig_handle ? '@' + a.ig_handle : '沒填') }),
+    el('p', { text: '客人常問：' + (a.customer_phrases || '沒填') }), el('p', { text: '官方 LINE：' + (a.official_line || '沒填') }), el('p', { text: '平常會說：' + (a.tone_line || '沒填') }),
+    el('p', { text: '不能說：' + (a.cannot_say || '沒填') }), el('p', { text: '推薦碼：' + (a.ref_code_used || '沒有') }),
     el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
       el('button', { class: 'btn small', type: 'button', text: '通過（先進試做）', onclick: () => act('approve_app', { id: a.id }, '已通過，商家已建立') }),
       el('button', { class: 'btn line small', type: 'button', text: '開例外通過（出局過的人）', onclick: () => act('approve_app', { id: a.id, readmit: true }, '已開例外通過，不算任何人的推薦') }),
