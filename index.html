@@ -327,7 +327,7 @@ async function viewAdmin() {
         el('button', { class: 'btn line small', type: 'button', text: '看變動紀錄', onclick: async () => { const x = await api('ledger', { admin_key: key, merchant_id: m.id }); msg.replaceChildren(el('div', { class: 'card' }, el('b', { text: m.name + ' 的變動紀錄' }), x.ok && x.rows.length ? x.rows.map(l => el('div', { class: 'hint', text: fmtTime(l.at) + '｜' + l.event + '｜' + JSON.stringify(l.detail) })) : el('p', { text: '沒有紀錄' }))); window.scrollTo(0, 0); } })));
   });
   const needs = r.needs.map(n => el('div', { class: 'row' }, el('div', {}, el('b', { text: n.name || '不明' }), el('div', { text: n.need })), el('button', { class: 'btn line small', type: 'button', text: '已處理', onclick: () => act('handle_need', { id: n.id }, '已標記處理') })));
-  const names = { obs_days: '滿幾天才計入', grace_days: '離開後保留名額幾天（0＝當天降）', cap_months: '每家最多折幾個月（0＝不限）', rejoin_block_days: '離開後幾天內回來不算新推薦', pct_1: '推薦 1 家折幾趴', pct_2: '推薦 2 家折幾趴', pct_3: '推薦 3 家折幾趴', monthly_fee: '正式月費（元，0＝未定）' };
+  const names = { obs_days: '轉正式滿幾天才算完成', rejoin_block_days: '離開後幾天內回來不算新推薦', share_first: '前兩家：推薦人和上一手各拿幾趴', share_full: '升級後每家拿幾趴', monthly_fee: '正式月費（元，0＝未定）' };
   const sets = r.settings.map(s => { const i = el('input', { type: 'number', min: 0, value: s.value, 'aria-label': names[s.key] || s.key }); return el('div', { class: 'row' }, el('span', { text: names[s.key] || s.key, style: 'flex:1' }), el('div', { style: 'width:110px' }, i), el('button', { class: 'btn line small', type: 'button', text: '存', onclick: () => act('set_setting', { key: s.key, value: Number(i.value) }, '設定已更新') })); });
   show(el('h1', { text: '管理頁' }), msg,
     el('h2', { text: '待審核的申請（' + apps.length + '）' }), apps.length ? apps : el('div', { class: 'card' }, el('p', { text: '目前沒有。' })),
