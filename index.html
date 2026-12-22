@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>海巡留人系統</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{--navy:#13213A;--navy2:#1C2E4D;--gold:#E0A84B;--cream:#F6F1E7;--card:#FFFDF8;--text:#33415A;--mute:#5A6478;--ok:#2F6B3A;--bad:#A33A2A}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Noto Sans TC',system-ui,sans-serif;background:var(--cream);color:var(--navy);font-size:16px;line-height:1.6}
+a{color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 96px}
+header.top{background:var(--navy);color:var(--cream);padding:16px}
+header.top .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:20px;background:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;flex-shrink:0}
+header.top b{font-size:17px}
+header.top small{display:block;color:#B9C3D6;font-size:12px}
+h1{font-size:30px;line-height:1.3;margin:8px 0 12px;font-weight:900}
+h2{font-size:21px;margin:28px 0 12px;font-weight:900}
+p{margin:0 0 12px;color:var(--text)}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:0 0 12px}
+.card.dark{background:var(--navy);color:var(--cream)}
+.card.dark p{color:#C9D3E3}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat small{display:block;color:var(--mute);font-size:13px}
+.stat b{font-size:30px;font-weight:900;line-height:1.2}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:12px;border:none;background:var(--gold);color:var(--navy);font-weight:700;font-size:16px;font-family:inherit;text-decoration:none;cursor:pointer}
+.btn.line{background:transparent;border:1.5px solid var(--navy);color:var(--navy)}
+.btn.small{min-height:40px;padding:0 14px;font-size:14px}
+.btn.block{display:flex;width:100%}
+.btn:disabled{opacity:.5}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+input,textarea,select{width:100%;min-height:48px;border-radius:10px;border:1.5px solid #C9C2B2;background:#fff;padding:10px 12px;font-size:16px;font-family:inherit;color:var(--navy)}
+textarea{min-height:96px;resize:vertical}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.tabs{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #9AA6BC;background:transparent;font-family:inherit;font-size:15px;color:var(--navy);cursor:pointer}
+.tabs button.on{background:var(--navy);color:var(--cream);border-color:var(--navy);font-weight:700}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:10px;background:#E8E2D4;color:var(--navy)}
+.tag.ok{background:#DCEBDD;color:var(--ok)}.tag.warn{background:#F5E3C1;color:#7A5410}.tag.bad{background:#F3D9D3;color:var(--bad)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #E8E2D4}
+.row:last-child{border-bottom:none}
+.msg{padding:12px 14px;border-radius:12px;margin:12px 0;font-size:15px}
+.msg.ok{background:#DCEBDD;color:var(--ok)}.msg.bad{background:#F3D9D3;color:var(--bad)}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--navy);border-top:2px solid var(--gold);display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.bottom a{color:#C9D3E3;text-decoration:none;text-align:center;padding:10px 2px 12px;font-size:13px;min-height:52px;display:flex;align-items:center;justify-content:center}
+nav.bottom a.on{color:var(--gold);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #E8E2D4;vertical-align:top}
+.scroll{overflow-x:auto}
+.hide{display:none!important}
+.steps{counter-reset:s}
+.steps .card{position:relative;padding-left:60px}
+.steps .card::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:14px;width:34px;height:34px;border-radius:17px;background:var(--gold);color:var(--navy);font-weight:900;display:flex;align-items:center;justify-content:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><div class="logo">海</div><div><b>海巡留人系統</b><small id="sub">幫商家在脆上接住正在找他的客人</small></div></div></header>
+<main class="wrap" id="app"></main>
+<nav class="bottom hide" id="nav">
+  <a href="#report" data-r="report">今日戰報</a>
+  <a href="#results" data-r="results">我的成效</a>
+  <a href="#shops" data-r="shops">商家交流</a>
+  <a href="#refer" data-r="refer">推薦好友</a>
+  <a href="#bill" data-r="bill">帳單</a>
+</nav>
+<script>
+const API = 'https://mzyxiacjpgtbmxnndldk.supabase.co/functions/v1/haixun-api';
+const LINE_URL = 'https://line.me/R/ti/p/@369vmmzg';
+const app = document.getElementById('app');
+const store = { get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} }, del(k){ try { localStorage.removeItem(k); } catch {} } };
+
+async function api(action, body = {}) {
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }) });
+    return await r.json();
+  } catch { return { ok: false, error: '連不上系統，請檢查網路後再試一次' }; }
+}
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+function parseHash() {
+  const h = location.hash.replace(/^#/, '');
+  const [route, ...rest] = h.split('&');
+  const q = {};
+  for (const p of rest) { const i = p.indexOf('='); if (i > 0) q[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); }
+  return { route: route || 'home', q };
+}
+function fmtTime(s) { if (!s) return '還沒有資料'; const d = new Date(s); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+const STATUS = { pending: ['待審核', 'warn'], trial: ['試做中', 'warn'], active: ['進行中', 'ok'], paused: ['暫停中', 'warn'], overdue: ['欠費', 'bad'], left: ['已離開', 'bad'] };
+function statusTag(s) { const [t, c] = STATUS[s] || [s, '']; return el('span', { class: 'tag ' + c, text: t }); }
+function note(kind, text) { return el('div', { class: 'msg ' + kind, text, role: 'status' }); }
+
+// ---------- 首頁 ----------
+function viewHome() {
+  app.replaceChildren(
+    el('h1', { text: '客人在脆上找你，我們幫你接住' }),
+    el('p', { text: '每天在脆上找正在問你這一行的人，用你的口氣留言，把人帶進你的官方 LINE。你什麼都不用做，每天看戰報就好。' }),
+    el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 8px' },
+      el('a', { class: 'btn', href: '#apply', text: '我要開通' }),
+      el('a', { class: 'btn line', href: '#report', text: '我是商家，看戰報' })),
+    el('h2', { text: '怎麼運作' }),
+    el('div', { class: 'steps' },
+      el('div', { class: 'card' }, el('b', { text: '每天巡' }), el('p', { text: '用客人會說的話，在脆上找需要你的人。' })),
+      el('div', { class: 'card' }, el('b', { text: '把關後才留言' }), el('p', { text: '每則留言都經過兩道檢查，只說你確認過的事，不亂答應。' })),
+      el('div', { class: 'card' }, el('b', { text: '帶進你的 LINE' }), el('p', { text: '有興趣的人加你的官方 LINE，由你自己成交。' })),
+      el('div', { class: 'card' }, el('b', { text: '每天看戰報' }), el('p', { text: '找到幾個人、留了幾則、幾個人回，隨時看得到。想停隨時可以按暫停。' }))),
+    el('h2', { text: '開通只要十分鐘' }),
+    el('div', { class: 'card dark' }, el('p', { text: '填店名、行業、能說和不能說的話就好。全程不需要給我們任何帳號密碼。' }), el('a', { class: 'btn', href: '#apply', text: '開始填寫' })),
+    el('p', { class: 'hint' }, '有問題直接在 LINE 問我們：', el('a', { href: LINE_URL, text: '加入官方帳號' }))
+  );
+}
+
+// ---------- 開通 ----------
+function viewApply(q) {
+  const f = {};
+  const field = (key, label, opt = {}) => {
+    const input = el(opt.area ? 'textarea' : 'input', { id: 'f_' + key, placeholder: opt.ph || '', maxlength: opt.max || 200, inputmode: opt.mode || null, autocomplete: 'off' });
+    if (opt.value) input.value = opt.value;
+    f[key] = input;
+    return [el('label', { for: 'f_' + key, text: label }), input, opt.hint ? el('p', { class: 'hint', text: opt.hint }) : null];
+  };
+  const box = el('div');
+  const btn = el('button', { class: 'btn block', type: 'button', text: '送出申請' });
+  btn.addEventListener('click', async () => {
+    box.replaceChildren();
+    const body = {}; for (const k in f) body[k] = f[k].value.trim();
+    if (!body.shop_name) return box.append(note('bad', '請填店名'));
+    if (!/^[0-9+\-() ]{8,20}$/.test(body.phone)) return box.append(note('bad', '請填可以聯絡到你的電話'));
+    btn.disabled = true; btn.textContent = '送出中…';
+    const r = await api('apply', body);
+    btn.disabled = false; btn.textContent = '送出申請';
+    if (!r.ok) return box.append(note('bad', r.error || '送出失敗，請再試一次'));
+    app.replaceChildren(el('h1', { text: '收到了' }), note('ok', r.message || '已收到'),
+      r.ref_code_valid === false ? note('bad', '你填的推薦碼找不到，我們審核時會再跟你確認。') : null,
+      el('p', { text: '接下來由我們審核資料、確認留言語氣，通常 1 到 2 個工作天。通過後會傳你的專屬連結給你。' }),
+      el('a', { class: 'btn', href: LINE_URL, text: '加入官方 LINE 等通知' }));
+    window.scrollTo(0, 0);
+  });
+  app.replaceChildren(
+    el('h1', { text: '線上開通' }),
+    el('p', { text: '大約十分鐘。全程不需要給我們任何帳號密碼。' }),
+    el('div', { class: 'card' },
+      el('b', { text: '一、你的店' }),
+      field('shop_name', '店名', { max: 60 }), field('owner_name', '負責人', { max: 40 }),
+      field('phone', '聯絡電話', { mode: 'tel', max: 20 }),
+      field('category', '行業', { ph: '例：美容、床墊、包裝', max: 40 }), field('region', '服務地區', { ph: '例：桃園', max: 40 })),
+    el('div', { class: 'card' },
+      el('b', { text: '二、怎麼找到你的客人' }),
+      field('customer_phrases', '客人常說的話（寫 3 到 5 句）', { area: true, ph: '例：眉毛好難畫、想做霧眉會痛嗎', max: 1000, hint: '我們會拿這些話去脆上找人。' }),
+      field('official_line', '你的官方 LINE', { ph: '例：@abc1234', max: 80, hint: '留言會把客人帶到這裡。' })),
+    el('div', { class: 'card' },
+      el('b', { text: '三、能說和不能說' }),
+      field('can_say', '可以說的', { area: true, ph: '例：首次體驗優惠、營業時間、有停車位', max: 1500 }),
+      field('cannot_say', '不能說的', { area: true, ph: '例：不能保證效果、不報價', max: 1500, hint: '我們只說你確認過的事。這份清單由你負責內容正確。' })),
+    el('div', { class: 'card' },
+      el('b', { text: '四、推薦碼（沒有可以不填）' }),
+      field('ref_code', '推薦碼', { max: 12, value: (q.ref || '').toUpperCase() })),
+    box, btn,
+    el('p', { class: 'hint', text: '送出後不會馬上開始留言，要等我們審核通過。' })
+  );
+}
+
+// ---------- 商家頁 ----------
+let ME = null;
+async function loadMe() {
+  const k = store.get('hx_key');
+  if (!k) return null;
+  const r = await api('me', { token: k });
+  if (!r.ok) { ME = { error: r.error }; return ME; }
+  ME = r; return ME;
+}
+function needKey() {
+  app.replaceChildren(el('h1', { text: '請用你的專屬連結進來' }),
+    el('p', { text: '這一頁只有開通的商家看得到。請點我們在 LINE 傳給你的專屬連結，點過一次，這支手機之後就會記得你。' }),
+    ME && ME.error ? note('bad', ME.error) : null,
+    el('a', { class: 'btn', href: LINE_URL, text: '到 LINE 找我們' }), document.createTextNode(' '),
+    el('a', { class: 'btn line', href: '#apply', text: '還沒開通，我要申請' }));
+}
+function shopHead() {
+  const s = ME.shop;
+  return el('div', { class: 'card', style: 'display:flex;justify-content:space-between;align-items:center;gap:12px' },
+    el('div', {}, el('b', { text: s.name, style: 'font-size:18px' }), el('div', { class: 'hint', text: '最後更新：' + fmtTime(ME.updated_at) })), statusTag(s.status));
+}
+function statGrid(d) {
+  const line = ME.line_known ? String(d.line_added) : '統計中';
+  const cell = (t, v) => el('div', { class: 'card stat', style: 'margin:0' }, el('small', { text: t }), el('b', { text: v }));
+  return el('div', { class: 'grid2' }, cell('找到的客人', String(d.found)), cell('我們留言', d.sent + ' 則'), cell('對方有回', d.replied + ' 人'), cell('加進你的 LINE', line));
+}
+function pauseBox() {
+  const s = ME.shop.status, box = el('div');
+  if (s !== 'active' && s !== 'paused') return el('div', { class: 'card' }, el('p', { text: s === 'trial' ? '目前是試做期，留言由我們逐則人工確認。' : '目前狀態：' + (STATUS[s] || [s])[0] + '。有問題請到 LINE 找我們。' }), el('a', { class: 'btn line small', href: LINE_URL, text: '到 LINE 找我們' }));
+  const on = s === 'active';
+  const b = el('button', { class: 'btn ' + (on ? 'line' : ''), type: 'button', text: on ? '暫停海巡' : '恢復海巡' });
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    const r = await api(on ? 'pause' : 'resume', { token: store.get('hx_key') });
+    if (!r.ok) { b.disabled = false; return box.replaceChildren(note('bad', r.error)); }
+    await loadMe(); render();
+  });
+  return el('div', { class: 'card' }, el('b', { text: on ? '想先停一下' : '海巡目前暫停中' }), el('p', { text: on ? '按下去之後我們就不再幫你留言，隨時可以再恢復。' : '按恢復後，我們會繼續幫你找客人。' }),
+    el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, b, el('a', { class: 'btn line', href: LINE_URL, text: '到 LINE 找我們' })), box);
+}
+function viewReport() {
+  app.replaceChildren(shopHead(), el('h2', { text: '今天' }), statGrid(ME.today),
+    !ME.updated_at ? note('ok', '數字每天更新一次。剛開通的前一兩天還不會有資料。') : null,
+    el('h2', { text: '需要我們' }), pauseBox());
+}
+let RANGE = 'week';
+function viewResults() {
+  const tabs = el('div', { class: 'tabs', role: 'tablist' }, [['today', '今天'], ['week', '近 7 天'], ['month', '近 30 天']].map(([k, t]) => {
+    const b = el('button', { type: 'button', class: RANGE === k ? 'on' : '', text: t, 'aria-pressed': RANGE === k ? 'true' : 'false' });
+    b.addEventListener('click', () => { RANGE = k; viewResults(); }); return b;
+  }));
+  const rows = ME.days.map(d => el('tr', {}, el('td', { text: d.day.slice(5).replace('-', '/') }), el('td', { text: d.found }), el('td', { text: d.sent }), el('td', { text: d.replied }), el('td', { text: d.line_added === null ? '統計中' : d.line_added })));
+  app.replaceChildren(shopHead(), tabs, statGrid(ME[RANGE]),
+    el('p', { class: 'hint', text: '「加進你的 LINE」是用你官方 LINE 的好友數變化來看，只能說跟海巡有相關，不能當成百分之百的證明。' }),
+    el('h2', { text: '每天的數字' }),
+    rows.length ? el('div', { class: 'card scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ['日期', '找到', '留言', '有回', '加 LINE'].map(t => el('th', { text: t })))), el('tbody', {}, rows))) : el('div', { class: 'card' }, el('p', { text: '還沒有資料。' })));
+}
+async function viewShops() {
+  app.replaceChildren(ME && ME.ok ? shopHead() : null, el('h2', { text: '系統裡的商家' }), el('p', { text: '讀取中…' }));
+  const r = await api('directory');
+  const list = r.ok ? r.shops.map(s => el('div', { class: 'row' }, el('div', {}, el('b', { text: s.name }), el('div', { class: 'hint', text: [s.category, s.region].filter(Boolean).join('・') })))) : [note('bad', r.error)];
+  const box = el('div'), ta = el('textarea', { id: 'need', maxlength: 300, placeholder: '例：想拍新品照、要幫員工規劃保險' });
+  const b = el('button', { class: 'btn', type: 'button', text: '送出需求' });
+  b.addEventListener('click', async () => {
+    box.replaceChildren(); b.disabled = true;
+    const x = await api('need', { token: store.get('hx_key'), need: ta.value.trim() });
+    b.disabled = false;
+    if (!x.ok) return box.append(note('bad', x.error));
+    ta.value = ''; box.append(note('ok', '收到了，我們會幫你問問看系統裡的商家。'));
+  });
+  app.replaceChildren(ME && ME.ok ? shopHead() : null, el('h2', { text: '系統裡的商家' }), el('div', { class: 'card' }, list),
+    ME && ME.ok ? el('div', { class: 'card' }, el('b', { text: '你有什麼需求' }), el('p', { text: '寫一句就好，我們幫你找系統裡合適的商家。' }), el('label', { for: 'need', text: '需求' }), ta, el('div', { style: 'margin-top:12px' }, b), box) : null);
+}
+function viewRefer() {
+  const s = ME.shop, r = ME.referral;
+  const link = location.origin + location.pathname + '#apply&ref=' + s.ref_code;
+  const box = el('div');
+  const copy = el('button', { class: 'btn', type: 'button', text: '複製我的推薦連結' });
+  copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); box.replaceChildren(note('ok', '已複製，貼給朋友就可以了。')); } catch { box.replaceChildren(note('ok', '請長按下面的連結複製。')); } });
+  const tier = (n, p) => el('div', { class: 'card stat', style: 'margin:0;text-align:center' + (r.pct === p ? ';background:var(--gold)' : '') }, el('small', { text: '推薦 ' + n + ' 家' }), el('b', { text: '折 ' + p + '%', style: 'font-size:22px' }));
+  app.replaceChildren(shopHead(),
+    el('h2', { text: '推薦朋友，自己的月費打折' }),
+    el('div', { class: 'grid3' }, tier(1, 15), tier(2, 30), tier(3, 50)),
+    el('div', { class: 'card', style: 'margin-top:12px' }, el('div', { class: 'row' }, el('span', { text: '目前折扣' }), el('b', { text: r.frozen ? '暫停計算' : '折 ' + r.pct + '%' })),
+      el('div', { class: 'row' }, el('span', { text: '已計入' }), el('b', { text: r.counted + ' 家' })),
+      r.frozen ? el('p', { class: 'hint', text: '你的帳號目前不是進行中，折扣先暫停，恢復後下個月再計算。' }) : null),
+    el('div', { class: 'card' }, el('b', { text: '我的推薦碼：' + s.ref_code }), el('p', { class: 'hint', style: 'word-break:break-all', text: link }), copy, box),
+    el('h2', { text: '我推薦的商家' }),
+    el('div', { class: 'card' }, r.list.length ? r.list.map(x => el('div', { class: 'row' }, el('span', { text: x.name }), el('span', { class: 'tag ' + (x.status === '已計入' ? 'ok' : 'warn'), text: x.status }))) : el('p', { text: '還沒有。把上面的連結傳給朋友，他開通時就會自動填好你的推薦碼。' })),
+    el('h2', { text: '規則' }),
+    el('div', { class: 'card' }, ['只算你自己直接推薦的商家。', '對方轉成正式付費、滿 14 天才計入，試做期不算。', '滿 14 天後推薦人就固定，不能更換。', '有人離開，當天就少算一家；之後有新的補上、滿 14 天再算回來。', '每推薦一家最多折 12 個月，只折月費，不換現金。', '自己欠費或暫停時，折扣先暫停。'].map(t => el('p', { text: '・' + t, style: 'margin:0 0 6px' }))));
+}
+function viewBill() {
+  const b = ME.billing;
+  app.replaceChildren(shopHead(), el('h2', { text: '這個月' }),
+    el('div', { class: 'card' },
+      el('div', { class: 'row' }, el('span', { text: '月費' }), el('b', { text: b.monthly_fee ? b.monthly_fee.toLocaleString() + ' 元' : '依你的方案' })),
+      el('div', { class: 'row' }, el('span', { text: '推薦折扣' }), el('b', { text: b.discount_pct ? '折 ' + b.discount_pct + '%' : '目前沒有' })),
+      el('div', { class: 'row' }, el('span', { text: '應付金額' }), el('b', { style: 'font-size:22px', text: b.payable !== null ? b.payable.toLocaleString() + ' 元' : '我們會在 LINE 通知你' }))),
+    el('p', { class: 'hint', text: '目前由我們人工對帳。帳單有疑問，請到 LINE 找我們。' }),
+    el('a', { class: 'btn line', href: LINE_URL, text: '到 LINE 找我們' }));
+}
+
+// ---------- 管理 ----------
+async function viewAdmin() {
+  const key = store.get('hx_admin');
+  if (!key) {
+    const inp = el('input', { id: 'ak', type: 'text', autocomplete: 'off', placeholder: '貼上管理金鑰' }), box = el('div');
+    const b = el('button', { class: 'btn', type: 'button', text: '進入' });
+    b.addEventListener('click', async () => { const r = await api('overview', { admin_key: inp.value.trim() }); if (!r.ok) return box.replaceChildren(note('bad', r.error)); store.set('hx_admin', inp.value.trim()); viewAdmin(); });
+    return app.replaceChildren(el('h1', { text: '管理頁' }), el('p', { text: '只有我們自己人能進來。金鑰只存在這台裝置。' }), el('label', { for: 'ak', text: '管理金鑰' }), inp, el('div', { style: 'margin-top:12px' }, b), box);
+  }
+  app.replaceChildren(el('h1', { text: '管理頁' }), el('p', { text: '讀取中…' }));
+  const r = await api('overview', { admin_key: key });
+  if (!r.ok) { store.del('hx_admin'); return viewAdmin(); }
+  const msg = el('div');
+  const act = async (action, body, okText) => { const x = await api(action, { admin_key: key, ...body }); if (!x.ok) { msg.replaceChildren(note('bad', x.error)); window.scrollTo(0, 0); return null; } await viewAdmin(); if (okText) { document.getElementById('amsg').replaceChildren(note('ok', okText)); } return x; };
+  msg.id = 'amsg';
+  const base = location.origin + location.pathname;
+  const apps = r.applications.map(a => el('div', { class: 'card' },
+    el('b', { text: a.shop_name }), el('div', { class: 'hint', text: [a.owner_name, a.phone, a.category, a.region].filter(Boolean).join('・') }),
+    el('p', { style: 'margin-top:8px', text: '客人常說：' + (a.customer_phrases || '沒填') }), el('p', { text: '官方 LINE：' + (a.official_line || '沒填') }),
+    el('p', { text: '可以說：' + (a.can_say || '沒填') }), el('p', { text: '不能說：' + (a.cannot_say || '沒填') }), el('p', { text: '推薦碼：' + (a.ref_code_used || '沒有') }),
+    el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+      el('button', { class: 'btn small', type: 'button', text: '通過（先進試做）', onclick: () => act('approve_app', { id: a.id }, '已通過，商家已建立') }),
+      el('button', { class: 'btn line small', type: 'button', text: '不通過', onclick: () => act('reject_app', { id: a.id }, '已標記不通過') }))));
+  const shops = r.merchants.map(m => {
+    const sel = el('select', { 'aria-label': m.name + ' 的狀態' }, Object.entries(STATUS).map(([k, [t]]) => { const o = el('option', { value: k, text: t }); if (k === m.status) o.selected = true; return o; }));
+    const day = el('input', { type: 'date', 'aria-label': '生效日期' });
+    const ref = el('input', { type: 'text', placeholder: '推薦人的推薦碼', 'aria-label': '推薦人的推薦碼', maxlength: 12 });
+    const link = base + '#report&k=' + m.view_token;
+    const d = m.discount;
+    return el('div', { class: 'card' },
+      el('div', { style: 'display:flex;justify-content:space-between;gap:8px;align-items:center' }, el('b', { text: m.name + (m.internal ? '（自己的品牌）' : '') }), statusTag(m.status)),
+      el('div', { class: 'hint', text: '推薦碼 ' + m.ref_code + '｜推薦人：' + (m.referrer_name || '沒有') + '｜轉正式：' + (m.active_since ? String(m.active_since).slice(0, 10) : '還沒') + '｜數字更新：' + fmtTime(m.stats_updated) }),
+      el('p', { style: 'margin-top:8px', text: '折扣：' + (d.frozen ? '暫停計算' : '折 ' + d.pct + '%') + '（計入 ' + d.counted + ' 家' + (d.held ? '、保留 ' + d.held + ' 家' : '') + '）' }),
+      d.detail.length ? el('div', {}, d.detail.map(x => el('div', { class: 'hint', text: '・' + x.name + '：' + x.status }))) : null,
+      el('label', { text: '改狀態' }), el('div', { class: 'grid2' }, sel, day),
+      el('div', { style: 'margin-top:8px' }, el('button', { class: 'btn small', type: 'button', text: '儲存狀態', onclick: () => act('set_status', { merchant_id: m.id, status: sel.value, day: day.value || undefined }, m.name + ' 的狀態已更新') })),
+      el('label', { text: '改推薦人（留空白＝沒有推薦人）' }), ref,
+      el('div', { style: 'margin-top:8px;display:flex;gap:8px;flex-wrap:wrap' },
+        el('button', { class: 'btn line small', type: 'button', text: '儲存推薦人', onclick: () => act('set_referrer', { merchant_id: m.id, ref_code: ref.value.trim() }, '推薦人已更新') }),
+        el('button', { class: 'btn line small', type: 'button', text: '複製專屬連結', onclick: async () => { try { await navigator.clipboard.writeText(link); msg.replaceChildren(note('ok', '已複製 ' + m.name + ' 的專屬連結')); } catch { msg.replaceChildren(note('ok', link)); } window.scrollTo(0, 0); } }),
+        el('button', { class: 'btn line small', type: 'button', text: '換新連結（舊的失效）', onclick: () => act('rotate_link', { merchant_id: m.id }, m.name + ' 的連結已換新，記得重新傳給他') }),
+        el('button', { class: 'btn line small', type: 'button', text: '看變動紀錄', onclick: async () => { const x = await api('ledger', { admin_key: key, merchant_id: m.id }); msg.replaceChildren(el('div', { class: 'card' }, el('b', { text: m.name + ' 的變動紀錄' }), x.ok && x.rows.length ? x.rows.map(l => el('div', { class: 'hint', text: fmtTime(l.at) + '｜' + l.event + '｜' + JSON.stringify(l.detail) })) : el('p', { text: '沒有紀錄' }))); window.scrollTo(0, 0); } })));
+  });
+  const needs = r.needs.map(n => el('div', { class: 'row' }, el('div', {}, el('b', { text: n.name || '不明' }), el('div', { text: n.need })), el('button', { class: 'btn line small', type: 'button', text: '已處理', onclick: () => act('handle_need', { id: n.id }, '已標記處理') })));
+  const names = { obs_days: '滿幾天才計入', grace_days: '離開後保留名額幾天（0＝當天降）', cap_months: '每家最多折幾個月（0＝不限）', rejoin_block_days: '離開後幾天內回來不算新推薦', pct_1: '推薦 1 家折幾趴', pct_2: '推薦 2 家折幾趴', pct_3: '推薦 3 家折幾趴', monthly_fee: '正式月費（元，0＝未定）' };
+  const sets = r.settings.map(s => { const i = el('input', { type: 'number', min: 0, value: s.value, 'aria-label': names[s.key] || s.key }); return el('div', { class: 'row' }, el('span', { text: names[s.key] || s.key, style: 'flex:1' }), el('div', { style: 'width:110px' }, i), el('button', { class: 'btn line small', type: 'button', text: '存', onclick: () => act('set_setting', { key: s.key, value: Number(i.value) }, '設定已更新') })); });
+  app.replaceChildren(el('h1', { text: '管理頁' }), msg,
+    el('h2', { text: '待審核的申請（' + apps.length + '）' }), apps.length ? apps : el('div', { class: 'card' }, el('p', { text: '目前沒有。' })),
+    el('h2', { text: '商家的需求（' + needs.length + '）' }), el('div', { class: 'card' }, needs.length ? needs : el('p', { text: '目前沒有。' })),
+    el('h2', { text: '商家（' + shops.length + '）' }), shops,
+    el('h2', { text: '規則設定' }), el('div', { class: 'card' }, sets),
+    el('button', { class: 'btn line', type: 'button', text: '登出這台裝置', onclick: () => { store.del('hx_admin'); viewAdmin(); } }));
+}
+
+// ---------- 路由 ----------
+async function render() {
+  const { route, q } = parseHash();
+  if (q.k) { store.set('hx_key', q.k); history.replaceState(null, '', location.pathname + '#' + route); ME = null; }
+  const mine = ['report', 'results', 'shops', 'refer', 'bill'];
+  document.getElementById('nav').classList.toggle('hide', !(mine.includes(route) && store.get('hx_key')));
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === route));
+  window.scrollTo(0, 0);
+  if (route === 'apply') return viewApply(q);
+  if (route === 'admin') return viewAdmin();
+  if (mine.includes(route)) {
+    if (!ME || !ME.ok) { app.replaceChildren(el('p', { text: '讀取中…' })); await loadMe(); }
+    if (route === 'shops') return viewShops();
+    if (!ME || !ME.ok) { document.getElementById('nav').classList.add('hide'); return needKey(); }
+    return ({ report: viewReport, results: viewResults, refer: viewRefer, bill: viewBill })[route]();
+  }
+  viewHome();
+}
+addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
