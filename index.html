@@ -258,7 +258,7 @@ function viewRefer() {
   const rows = (a, empty) => a.length ? a.map(x => el('div', { class: 'row' }, el('span', { text: x.name + (x.via ? '（' + x.via + ' 推薦）' : '') }), el('span', { class: 'tag ' + (x.paying ? 'ok' : 'warn'), text: x.status + (x.slot && !x.done ? '｜已付 ' + x.paid_n + '/' + x.need_n + ' 個月' : (x.done ? '｜已完成' : '')) }))) : el('p', { text: empty });
   show(shopHead(),
     el('h2', { text: '推薦朋友，每個月領回饋' }),
-    el('div', { class: 'grid3' }, tile('前兩家', '各 25%', !grad), tile('推滿兩家後', '每家 50%', grad), tile('朋友的前兩家', '你也 25%', false)),
+    el('div', { class: 'grid3' }, tile('前兩家', '各 25%', !grad), tile('推滿兩家後', '每家 50%', grad), tile('怎樣算完成', '付滿 3 個月', false)),
     el('div', { class: 'card', style: 'margin-top:12px' },
       el('div', { class: 'row' }, el('span', { text: '目前每月回饋' }), el('b', { text: r.frozen ? '暫停計算' : '月費的 ' + r.pct + '%' })),
       el('div', { class: 'row' }, el('span', { text: '已完成的家數' }), el('b', { text: done + ' / 2 家' })),
@@ -267,10 +267,8 @@ function viewRefer() {
     el('div', { class: 'card' }, el('b', { text: '我的推薦碼：' + s.ref_code }), el('p', { class: 'hint', style: 'word-break:break-all', text: link }), copy, box),
     el('h2', { text: '我推薦的商家' }),
     el('div', { class: 'card' }, rows(own, '還沒有。把上面的連結傳給朋友，他開通時就會自動填好你的推薦碼。')),
-    el('h2', { text: '朋友推薦的，我也有份' }),
-    el('div', { class: 'card' }, rows(team, '你推薦的朋友再去推薦別人，他的前兩家會出現在這裡。')),
     el('h2', { text: '規則' }),
-    el('div', { class: 'card' }, ['回饋照對方每月月費的趴數算，對方那個月有付才有。', '你推薦的前兩家：你拿 25%，你的推薦人也拿 25%。', '一家實際付滿 3 個月才算「完成」。完成兩家你就升級：之後每推薦一家都拿 50%。升級後資格永久，前兩家之後出局也不影響。', '還沒升級前，如果前兩家有人沒付滿就出局，位置會讓出來，由你推薦的下一家補上。', '你推薦的朋友再去推薦，他的前兩家你也各拿 25%；他升級之後的就全歸他。', '月費逾期：當天回饋停發、服務暫停，有 7 天可以補繳；過了就出局。', '出局之後不能再加入，換店名也一樣。', '滿 14 天後推薦人就固定，不能更換。', '自己補繳中或暫停時，回饋先暫停。'].map(t => el('p', { text: '・' + t, style: 'margin:0 0 6px' }))));
+    el('div', { class: 'card' }, ['回饋照對方每月月費的趴數算，對方那個月有付才有。', '你直接推薦的前兩家：每家你拿 25%。', '一家實際付滿 3 個月才算「完成」。完成兩家你就升級：之後每推薦一家都拿 50%。升級後資格永久，前兩家之後出局也不影響。', '還沒升級前，如果前兩家有人沒付滿就出局，位置會讓出來，由你推薦的下一家補上。', '只算你自己直接推薦的店。朋友再去推薦別人，回饋是他的，跟你無關。', '月費逾期：當天回饋停發、服務暫停，有 7 天可以補繳；過了就出局。', '出局之後不能再加入，換店名也一樣。', '滿 14 天後推薦人就固定，不能更換。', '自己補繳中或暫停時，回饋先暫停。'].map(t => el('p', { text: '・' + t, style: 'margin:0 0 6px' }))));
 }
 function viewBill() {
   const b = ME.billing, st = ME.shop.status;
