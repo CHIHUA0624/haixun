@@ -59,6 +59,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #E8E2D4;vertical-a
 .opt{display:block;width:100%;text-align:left;border:1.5px solid #C9C2B2;background:#fff;border-radius:12px;padding:12px 14px;margin:6px 0;font-family:inherit;font-size:15px;line-height:1.5;color:var(--navy);cursor:pointer;min-height:48px}
 .opt.on{border-color:var(--navy);border-width:2.5px;background:#FBF3DF;font-weight:700}
 .opt small{display:block;color:var(--mute);font-weight:400;font-size:12px;margin-top:2px}
+.bar{height:8px;background:#E8E2D4;border-radius:4px;margin:12px 0 4px}.barin{height:8px;background:var(--gold);border-radius:4px}
 .tree{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:10px}
 .tnode{border:1.5px solid #9AA6BC;border-radius:12px;padding:8px 12px;text-align:center;background:#fff;min-width:96px}
 .tnode b{display:block;font-size:15px}.tnode small{display:block;font-size:12px;color:var(--mute)}
@@ -164,22 +165,43 @@ function viewApply(q) {
   const jobDesc = el('textarea', { id: 'f_job_desc', maxlength: 500, placeholder: '例：到府幫人整理衣櫃和收納，服務雙北' });
   const drawTalk = () => {
     const job = BANK && BANK.jobs[pick.job];
-    if (!job) return talkBox.replaceChildren();
-    const qs = job.q.slice(0, 3);
+    if (!job) { pick.answers = []; return talkBox.replaceChildren(); }
+    const qs = job.q;
     pick.answers = qs.map(() => ({ pick: 0, own: '' }));
+    let at = 0;
+    const body = el('div');
+    const okAns = a => a.pick && (a.pick !== 4 || a.own.length >= 4);
+    const draw = () => {
+      if (at >= qs.length) {
+        const c = [0, 0, 0, 0, 0]; pick.answers.forEach(a => c[a.pick]++);
+        return body.replaceChildren(note('ok', '全部 ' + qs.length + ' 題都選好了。'),
+          el('p', { text: '你的說話方式：' + [1, 2, 3, 4].filter(n => c[n]).map(n => STYLE_NAMES[n] + ' ' + c[n] + ' 題').join('、') }),
+          el('button', { class: 'btn line small', type: 'button', text: '回去改答案', onclick: () => { at = 0; draw(); } }));
+      }
+      const x = qs[at], a = pick.answers[at], warn = el('div');
+      const own = el('textarea', { maxlength: 200, placeholder: '寫你自己會怎麼回', class: a.pick === 4 ? '' : 'hide', 'aria-label': '自己寫的回法' });
+      own.value = a.own;
+      own.addEventListener('input', () => { a.own = own.value.trim(); });
+      const go = () => { if (!okAns(a)) return warn.replaceChildren(note('bad', a.pick === 4 ? '請寫下你會怎麼回，再按下一題' : '請先選一句')); at++; draw(); };
+      const btns = [1, 2, 3, 4].map(n => {
+        const b = el('button', { class: 'opt' + (a.pick === n ? ' on' : ''), type: 'button', 'aria-pressed': a.pick === n ? 'true' : 'false' }, n < 4 ? x.a[n - 1] : '都不像我，我自己寫', n < 4 ? el('small', { text: STYLE_NAMES[n] }) : null);
+        b.addEventListener('click', () => { a.pick = n; if (n < 4) { at++; return draw(); } btns.forEach((o, k) => { o.classList.toggle('on', k === 3); o.setAttribute('aria-pressed', k === 3 ? 'true' : 'false'); }); own.classList.remove('hide'); own.focus(); });
+        return b;
+      });
+      body.replaceChildren(...[
+        el('div', { class: 'bar' }, el('div', { class: 'barin', style: 'width:' + Math.round(at / qs.length * 100) + '%' })),
+        el('p', { class: 'hint', text: '第 ' + (at + 1) + ' 題，共 ' + qs.length + ' 題。選了就自動跳下一題。' }),
+        el('p', { style: 'margin:10px 0 4px;font-weight:700;color:var(--navy);font-size:17px', text: '客人問：' + x.q }),
+        ...btns, own, warn,
+        el('div', { style: 'display:flex;gap:8px;margin-top:10px' },
+          at > 0 ? el('button', { class: 'btn line small', type: 'button', text: '上一題', onclick: () => { at--; draw(); } }) : null,
+          el('button', { class: 'btn small', type: 'button', text: at === qs.length - 1 ? '完成' : '下一題', onclick: go }))].filter(Boolean));
+    };
     talkBox.replaceChildren(el('div', { class: 'card' },
       el('b', { text: '三、你會怎麼回客人' }),
-      el('p', { class: 'hint', text: '下面是脆上真的有人問的話。每一題選最像你會講的那一句就好，都不像就自己寫。' }),
-      qs.map((x, i) => {
-        const own = el('textarea', { maxlength: 200, placeholder: '寫你自己會怎麼回', class: 'hide', 'aria-label': '自己寫的回法' });
-        own.addEventListener('input', () => { pick.answers[i].own = own.value.trim(); });
-        const btns = [1, 2, 3, 4].map(n => {
-          const b = el('button', { class: 'opt', type: 'button', 'aria-pressed': 'false' }, n < 4 ? x.a[n - 1] : '都不像我，我自己寫', n < 4 ? el('small', { text: STYLE_NAMES[n] }) : null);
-          b.addEventListener('click', () => { pick.answers[i].pick = n; btns.forEach((o, k) => { o.classList.toggle('on', k === n - 1); o.setAttribute('aria-pressed', k === n - 1 ? 'true' : 'false'); }); own.classList.toggle('hide', n !== 4); if (n === 4) own.focus(); });
-          return b;
-        });
-        return el('div', { style: 'margin-top:14px' }, el('p', { style: 'margin:0 0 4px;font-weight:700;color:var(--navy)', text: '客人問：' + x.q }), btns, own);
-      })));
+      el('p', { class: 'hint', text: '下面 ' + qs.length + ' 題都是脆上真的有人問的話。每一題我們先寫好三種回法，你選最像你會講的那一句；都不像就自己寫。我們會照你選的，做出你這家店的說話方式。' }),
+      body));
+    draw();
   };
   const drawJobs = () => {
     if (!BANK || !BANK.cats.length) return jobBox.replaceChildren(el('p', { class: 'hint', text: '行業清單讀不到，請直接在下面寫你在做什麼。' }), el('label', { for: 'f_job_desc', text: '你在做什麼' }), jobDesc);
@@ -202,7 +224,8 @@ function viewApply(q) {
     const desc = jobDesc.value.trim();
     if (!pick.job && desc.length < 4) return stop('請選你的行業；找不到的話，點「找不到我的行業」寫一句你在做什麼');
     if (!pick.job && body.customer_phrases.length < 6) return stop('請寫 3 句客人常問你的話，我們才知道要去找誰');
-    if (pick.job && pick.answers.some(a => !a.pick || (a.pick === 4 && a.own.length < 4))) return stop('「你會怎麼回客人」還有題目沒選，每題選一句最像你的');
+    const left = pick.answers.filter(a => !a.pick || (a.pick === 4 && a.own.length < 4)).length;
+    if (pick.job && left) return stop('「你會怎麼回客人」還有 ' + left + ' 題沒選，每題選一句最像你的');
     const handle = v => (v || '').replace(/^https?:\/\/(www\.)?(threads\.(net|com)|instagram\.com)\//i, '').replace(/[\/?].*$/, '').replace(/^@+/, '').trim();
     const th = handle(body.threads), ig = handle(body.ig);
     if (!/^[A-Za-z0-9._]{1,30}$/.test(th)) return stop('請填脆的帳號，例如 @abc.shop');
@@ -214,10 +237,11 @@ function viewApply(q) {
     btn.disabled = true; btn.textContent = '送出中…';
     const r = await api('apply', body);
     if (r.ok && r.id) {
-      const picks = job ? job.q.slice(0, 3).map((x, i) => ({ q: x.q, pick: pick.answers[i].pick, own: pick.answers[i].own })) : [];
+      const picks = job ? job.q.map((x, i) => ({ q: x.q, pick: pick.answers[i].pick, own: pick.answers[i].own })) : [];
       const count = [0, 0, 0, 0, 0]; picks.forEach(p => count[p.pick]++);
       const main = picks.length ? count.indexOf(Math.max(...count.slice(1)), 1) : 1;
-      await api2('apply_extra', { id: r.id, occupation: pick.job, job_desc: desc, reply_style: { main, picks }, patrol_keywords: job ? job.kw : '', carousel_ideas: job ? job.car : [] });
+      const counts = { direct: count[1], warm: count[2], line: count[3], own: count[4] };
+      await api2('apply_extra', { id: r.id, occupation: pick.job, job_desc: desc, reply_style: { main, counts: picks.length ? counts : null, picks }, patrol_keywords: job ? job.kw : '', carousel_ideas: job ? job.car : [] });
     }
     btn.disabled = false; btn.textContent = '送出申請';
     if (!r.ok) return stop(r.error || '送出失敗，請再試一次');
@@ -233,7 +257,7 @@ function viewApply(q) {
   });
   show(
     el('h1', { text: '線上開通' }),
-    el('p', { text: '大約 3 分鐘。全程不需要給我們任何帳號密碼。' }),
+    el('p', { text: '大約 10 分鐘，其中 20 題選擇題最花時間，但選完我們就知道你怎麼說話。' }),
     el('div', { class: 'card' },
       el('b', { text: '一、你的店' }),
       field('shop_name', '店名', { max: 60 }), field('owner_name', '負責人', { max: 40 }),
@@ -441,7 +465,7 @@ async function viewAdmin() {
     el('p', { text: '客人常問：' + (a.customer_phrases || '沒填') }), el('p', { text: '官方 LINE：' + (a.official_line || '沒填') }), el('p', { text: '平常會說：' + (a.tone_line || '沒填') }),
     el('p', { text: '不能說：' + (a.cannot_say || '沒填') }), el('p', { text: '推薦碼：' + (a.ref_code_used || '沒有') }),
     el('p', { text: '行業：' + (a.occupation || (a.job_desc ? '題庫沒有，他自己寫：' + a.job_desc : '沒選')) }),
-    el('p', { text: '說話方式：' + (a.reply_style ? STYLE_NAMES[a.reply_style.main] || '沒選' : '沒選') }),
+    el('p', { text: '說話方式：' + (a.reply_style ? (STYLE_NAMES[a.reply_style.main] || '沒選') + (a.reply_style.counts ? '為主（專業直說 ' + a.reply_style.counts.direct + ' 題、先接住情緒 ' + a.reply_style.counts.warm + ' 題、帶去官方 LINE ' + a.reply_style.counts.line + ' 題、自己寫 ' + a.reply_style.counts.own + ' 題）' : '') : '沒選') }),
     a.reply_style && a.reply_style.picks ? a.reply_style.picks.filter(k => k.pick === 4 && k.own).map(k => el('p', { class: 'hint', text: '他自己寫的回法｜' + k.q + ' → ' + k.own })) : null,
     el('p', { text: '海巡要找的字：' + (a.patrol_keywords || '還沒有') }),
     el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
