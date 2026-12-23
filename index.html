@@ -85,6 +85,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #E8E2D4;vertical-a
 <script>
 const API = 'https://mzyxiacjpgtbmxnndldk.supabase.co/functions/v1/haixun-api';
 const API2 = 'https://mzyxiacjpgtbmxnndldk.supabase.co/functions/v1/haixun-api2';
+const API3 = 'https://mzyxiacjpgtbmxnndldk.supabase.co/functions/v1/haixun-api3';
 const LINE_URL = 'https://line.me/R/ti/p/@369vmmzg';
 const app = document.getElementById('app');
 const show = (...kids) => app.replaceChildren(...kids.flat(Infinity).filter(x => x !== null && x !== undefined && x !== false));
@@ -99,6 +100,12 @@ async function api(action, body = {}) {
 async function api2(action, body = {}) {
   try {
     const r = await fetch(API2, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }) });
+    return await r.json();
+  } catch { return { ok: false, error: '連不上系統，請檢查網路後再試一次' }; }
+}
+async function api3(action, body = {}) {
+  try {
+    const r = await fetch(API3, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }) });
     return await r.json();
   } catch { return { ok: false, error: '連不上系統，請檢查網路後再試一次' }; }
 }
@@ -423,6 +430,19 @@ async function viewRefer() {
   if (!c) return show(shopHead(), note('bad', ME.chain2.error || '推薦資料暫時讀不到，請稍後再試'));
   const R = c.rules, link = location.origin + location.pathname + '#apply&ref=' + s.ref_code;
   const box = el('div');
+  const inviteBtn = el('button', { class: 'btn', type: 'button', text: '邀請朋友加入' });
+  inviteBtn.addEventListener('click', async () => {
+    inviteBtn.disabled = true; inviteBtn.textContent = '產生中…';
+    const x = await api3('invite_mine', { token: store.get('hx_key') });
+    inviteBtn.disabled = false; inviteBtn.textContent = '再邀請一位';
+    if (!x.ok) return box.replaceChildren(note('bad', x.error));
+    const l = location.origin + location.pathname + '#apply&inv=' + x.token;
+    const say = '我在用「海巡留人系統」，它會幫店家在脆上接住正在找他的客人。這是我給你的開通連結，大約 10 分鐘，填完會拿到登入碼：' + l;
+    const done = el('div');
+    box.replaceChildren(note('ok', '邀請連結做好了，已經帶上你的推薦碼。一條連結只能給一位朋友用，14 天內有效。'),
+      el('p', { class: 'hint', style: 'word-break:break-all', text: l }),
+      el('button', { class: 'btn small', type: 'button', text: '複製邀請訊息', onclick: async () => { try { await navigator.clipboard.writeText(say); done.replaceChildren(note('ok', '已複製，貼給朋友就可以了。')); } catch { done.replaceChildren(note('ok', '請長按上面的連結複製。')); } } }), done);
+  });
   const copy = el('button', { class: 'btn', type: 'button', text: '複製我的推薦連結' });
   copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); box.replaceChildren(note('ok', '已複製，貼給朋友就可以了。')); } catch { box.replaceChildren(note('ok', '請長按下面的連結複製。')); } });
   const counted = c.directs.filter(x => x.slot);
@@ -447,9 +467,11 @@ async function viewRefer() {
       el('p', { class: 'hint', text: '每一位分開算，從每個人身上最多拿 ' + R.full + '%。' })),
     el('h2', { text: '我帶進來的人' }),
     el('div', { class: 'card' }, c.directs.length ? c.directs.map(x => el('div', { class: 'row' }, el('span', { text: x.name + (x.slot ? '（第 ' + x.slot + ' 位）' : '') + (x.out ? '・已出局獨立' : '') }), el('span', { class: 'tag ' + (x.paying ? 'ok' : x.status === 'left' ? 'bad' : 'warn'), text: x.st || '—' })))
-      : el('p', { style: 'margin:0', text: '還沒有。把下面的連結傳給朋友，他開通時會自動填好你的推薦碼。' })),
+      : el('p', { style: 'margin:0', text: '還沒有。按下面的「邀請朋友加入」，把連結傳給朋友，他填完就會排在你底下。' })),
     c.under.length ? [el('h2', { text: '補到我底下的人' }), el('div', { class: 'card' }, c.under.map(x => el('div', { class: 'row' }, el('span', { text: x.name + '（原本是 ' + x.from + ' 帶的）' }), el('span', { class: 'tag ' + (x.paying ? 'ok' : 'warn'), text: x.st || '—' }))), el('p', { class: 'hint', text: '帶他們的人出局獨立了，所以他們改掛到你底下。' }))] : null,
-    el('div', { class: 'card' }, el('b', { text: '我的推薦碼：' + s.ref_code }), el('p', { class: 'hint', style: 'word-break:break-all', text: link }), copy, box),
+    el('div', { class: 'card' }, el('b', { text: '邀請朋友加入' }),
+      el('p', { text: '按一下就產生一條專屬連結，裡面已經帶好你的推薦碼。朋友點進去填完，就會自動排在你底下，不用再另外填介紹人。' }),
+      inviteBtn, box, el('p', { class: 'hint', style: 'margin-top:10px', text: '我的推薦碼：' + s.ref_code })),
     el('h2', { text: '規則' }),
     el('div', { class: 'card' },
       ['帶進來的第 1、2 位：你拿 ' + R.first + '%，另外 ' + R.upline + '% 給你的上一位', '帶到第 3 位：你出局獨立，前兩位改掛到上一位底下', '第 3 位起：每一位你自己拿 ' + R.full + '%'].map((t, i) => [i ? el('div', { class: 'tarrow', 'aria-hidden': 'true', text: '↓' }) : null, el('div', { class: 'tnode wide' }, el('b', { text: t }))]),
