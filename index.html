@@ -152,7 +152,7 @@ function viewHome() {
       el('div', { class: 'card' }, el('b', { text: '帶進你的 LINE' }), el('p', { text: '有興趣的人加你的官方 LINE，由你自己成交。' })),
       el('div', { class: 'card' }, el('b', { text: '每天看戰報' }), el('p', { text: '找到幾個人、留了幾則、幾個人回，隨時看得到。想停隨時可以按暫停。' }))),
     el('h2', { text: '開通只要十分鐘' }),
-    el('div', { class: 'card dark' }, el('p', { text: '填店名、行業、能說和不能說的話就好。填寫時不需要給我們任何帳號密碼。' }), el('a', { class: 'btn', href: '#apply', text: '開始填寫' })),
+    el('div', { class: 'card dark' }, el('p', { text: '填店名、行業、能說和不能說的話就好。開始幫你留言之前，需要你的脆帳號登入，到時我們會一步一步帶你做。' }), el('a', { class: 'btn', href: '#apply', text: '開始填寫' })),
     el('p', { class: 'hint' }, '有問題直接在 LINE 問我們：', el('a', { href: LINE_URL, text: '加入官方帳號' }))
   );
 }
@@ -349,7 +349,7 @@ async function viewApply(q) {
       el('h2', { text: '接下來' }),
       el('div', { class: 'steps' },
         el('div', { class: 'card' }, el('b', { text: '我們審核' }), el('p', { text: '通常 1 到 2 個工作天，通過後用官方 LINE 通知你。' })),
-        el('div', { class: 'card' }, el('b', { text: '你按一次同意授權' }), el('p', { text: '在你的脆按一次「同意」，我們才能用你的帳號留言。圖解會傳給你，不用給我們帳號密碼。' })),
+        el('div', { class: 'card' }, el('b', { text: '讓我們能用你的脆帳號留言' }), el('p', { text: '目前需要你的脆帳號登入，我們才能用你的帳號留言。怎麼做，我們會一步一步帶你。' })),
         el('div', { class: 'card' }, el('b', { text: '拿到登入碼，開始看戰報' }), el('p', { text: '我們會給你 8 個數字的登入碼，回到這個頁面輸入就能看每天的成果。' }))),
       el('a', { class: 'btn', href: LINE_URL, text: '加入官方 LINE 等通知' }));
     window.scrollTo(0, 0);
