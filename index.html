@@ -183,7 +183,7 @@ function parseHash() {
 function fmtTime(s) { if (!s) return '還沒有資料'; const d = new Date(s); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 const STATUS = { pending: ['待審核', 'warn'], trial: ['試做中', 'warn'], active: ['進行中', 'ok'], paused: ['暫停中', 'warn'], overdue: ['補繳中', 'bad'], left: ['已退出', 'bad'] };
 function statusTag(s) { const [t, c] = STATUS[s] || [s, '']; return el('span', { class: 'tag ' + c, text: t }); }
-function note(kind, text) { return el('div', { class: 'msg ' + kind, text, role: 'status' }); }
+function note(kind, text) { text = String(text ?? '').replace(/登入碼/g, '開通驗證碼'); return el('div', { class: 'msg ' + kind, text, role: 'status' }); }
 
 // ---------- 首頁 ----------
 function viewHome() {
@@ -192,7 +192,7 @@ function viewHome() {
     el('p', { text: '每天在脆上找正在問你這一行的人，用你的口氣留言，把人帶進你的官方 LINE。你什麼都不用做，每天看戰報就好。' }),
     el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 8px' },
       el('a', { class: 'btn', href: '#apply', text: '我要開通' }),
-      el('a', { class: 'btn line', href: '#report', text: '我是商家，輸入登入碼' })),
+      el('a', { class: 'btn line', href: '#report', text: '我是商家，輸入開通驗證碼' })),
     el('h2', { text: '怎麼運作' }),
     el('div', { class: 'steps' },
       el('div', { class: 'card' }, el('b', { text: '每天巡' }), el('p', { text: '用客人會說的話，在脆上找需要你的人。' })),
@@ -222,7 +222,7 @@ async function viewApply(q) {
   if (q.inv) {
     show(el('h1', { text: '線上開通' }), el('p', { text: '讀取邀請中…' }));
     const v = await api2('invite_check', { inv: q.inv });
-    if (!v.ok) return show(el('h1', { text: '這條邀請連結不能用' }), note('bad', v.error), el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, el('a', { class: 'btn', href: LINE_URL, text: '到 LINE 找我們' }), el('a', { class: 'btn line', href: '#report', text: '我已經有登入碼' })));
+    if (!v.ok) return show(el('h1', { text: '這條邀請連結不能用' }), note('bad', v.error), el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, el('a', { class: 'btn', href: LINE_URL, text: '到 LINE 找我們' }), el('a', { class: 'btn line', href: '#report', text: '我已經有開通驗證碼' })));
     INV = { token: q.inv, shop_name: v.shop_name, ref_code: v.ref_code };
   }
   const GKEY = INV ? 'hx_gate_' + INV.token : '';
@@ -388,7 +388,7 @@ async function viewApply(q) {
     el('p', { style: 'margin:16px 0 6px;font-weight:700;color:var(--navy)', text: '最後確認' }),
     el('details', { style: 'margin:0 0 10px' }, el('summary', { style: 'cursor:pointer;color:var(--navy);padding:6px 0', text: '再看一次我們的做法（第一頁看過的那幾條）' }), el('ul', { style: 'margin:6px 0 0 20px;padding:0;line-height:1.7' }, WAYS.map(t => el('li', { text: t })))),
     el('label', { for: 'f_agree', style: 'display:flex;align-items:flex-start;font-weight:700' }, agree, el('span', { text: '我知道你們是這樣做的' })));
-  const btn = el('button', { class: 'btn block', type: 'button', text: INV ? '送出，拿我的登入碼' : '送出申請' });
+  const btn = el('button', { class: 'btn block', type: 'button', text: INV ? '送出，拿我的開通驗證碼' : '送出申請' });
   const stop = (t) => {
     box.replaceChildren(note('bad', t));
     const old = document.getElementById('hx_here'); if (old) old.remove();
@@ -406,15 +406,14 @@ async function viewApply(q) {
   const doneView = (r) => {
       const code = r.login_code, pretty = code.slice(0, 3) + ' ' + code.slice(3), cbox = el('div');
       if (!SEE) { store.set('hx_key', r.token); ME = null; }
-      show(el('h1', { text: '填完了，這是你的登入碼' }),
+      show(el('h1', { text: '填完了，這是你的開通驗證碼' }),
         el('div', { class: 'card dark', style: 'text-align:center' }, el('p', { text: r.name }), el('div', { class: 'code', style: 'font-size:40px;color:var(--gold)', text: pretty }), el('p', { style: 'margin-top:8px', text: '請截圖存起來' })),
-        el('button', { class: 'btn block', type: 'button', text: '複製登入碼', onclick: async () => { try { await navigator.clipboard.writeText(code); cbox.replaceChildren(note('ok', '已複製')); } catch { cbox.replaceChildren(note('ok', '請直接抄下來：' + pretty)); } } }), cbox,
+        el('button', { class: 'btn block', type: 'button', text: '複製開通驗證碼', onclick: async () => { try { await navigator.clipboard.writeText(code); cbox.replaceChildren(note('ok', '已複製')); } catch { cbox.replaceChildren(note('ok', '請直接抄下來：' + pretty)); } } }), cbox,
         el('h2', { text: '接下來' }),
         el('div', { class: 'steps' },
-          el('div', { class: 'card' }, el('b', { text: '加入官方 LINE「海巡系統總頁面」' }), el('p', { text: '之後都從這個官方 LINE 的選單進來。' }), el('a', { class: 'btn small', href: LINE_URL, target: '_blank', rel: 'noopener', text: '加入官方 LINE' })),
-          el('div', { class: 'card' }, el('b', { text: '在聊天室把這 7 個數字傳給官方 LINE' }), el('p', { text: '傳了就綁定好，之後有事我們會在 LINE 通知你。要看成效，點官方 LINE 下面的選單，輸入同一組數字。' })),
-          el('div', { class: 'card' }, el('b', { text: '在官方 LINE 留一個你方便的半小時' }), el('p', { text: '看下面這張卡，照著傳就好。' }))),
-        bookCard(SEE ? (f.shop_name.value.trim() || '預覽店') : r.name),
+          el('div', { class: 'card' }, el('b', { text: '加入官方 LINE「海巡系統總頁面」' }), el('p', { text: '加好之後，回到這一頁做第 2 步。' }), el('a', { class: 'btn small', href: LINE_URL, target: '_blank', rel: 'noopener', text: '加入官方 LINE' })),
+          el('div', { class: 'card' }, el('b', { text: '傳開通驗證碼，順便約時間' }), el('p', { text: '按下面的「傳給官方 LINE」，填上時間就好。' }))),
+        bookCard(SEE ? (f.shop_name.value.trim() || '預覽店') : r.name, code),
         el('a', { class: 'btn line block', href: '#report', text: '現在就進去看我的店' }));
       window.scrollTo(0, 0);
   };
@@ -454,7 +453,7 @@ async function viewApply(q) {
       const r = await api2('apply_invited', { inv: INV.token, shop_name: body.shop_name, owner_name: body.owner_name, phone: body.phone, region: body.region, threads: th, ig: ig, official_line: body.official_line,
         customer_phrases: body.customer_phrases, tone: body.tone, cannot_say: body.cannot_say, ref_code: body.ref_code, occupation: pick.job, job_desc: desc, question_count: jobI ? jobI.q.length : 0,
         reply_style: { picks: picksI }, patrol_keywords: jobI ? jobI.kw : '', carousel_ideas: jobI ? jobI.car : [] });
-      btn.disabled = false; btn.textContent = '送出，拿我的登入碼';
+      btn.disabled = false; btn.textContent = '送出，拿我的開通驗證碼';
       if (!r.ok) return stop(r.error || '送出失敗，請再試一次');
       await api4('extra2', { token: r.token, life_stories: body.life_stories, cares_about: body.cares_about, daily_limit: extra.daily_limit, agreed: true, not_offered: notOffered });
       if (extra.rush && extra.rush_speed) await api5('rush_speed', { token: r.token, rush_speed: extra.rush_speed });
@@ -483,7 +482,7 @@ async function viewApply(q) {
       el('div', { class: 'steps' },
         el('div', { class: 'card' }, el('b', { text: '我們審核' }), el('p', { text: '通常 1 到 2 個工作天，通過後用官方 LINE 通知你。' })),
         el('div', { class: 'card' }, el('b', { text: '讓我們能用你的脆帳號留言' }), el('p', { text: '目前需要你的脆帳號登入，我們才能用你的帳號留言。怎麼做，我們會一步一步帶你。' })),
-        el('div', { class: 'card' }, el('b', { text: '拿到登入碼，開始看戰報' }), el('p', { text: '我們會給你 7 個數字的登入碼，回到這個頁面輸入就能看每天的成果。' }))),
+        el('div', { class: 'card' }, el('b', { text: '拿到開通驗證碼，開始看戰報' }), el('p', { text: '我們會在官方 LINE 給你 7 個數字的開通驗證碼，約時間登入帳號之後，就能看每天的成果。' }))),
       el('a', { class: 'btn', href: LINE_URL, text: '加入官方 LINE 等通知' }));
     window.scrollTo(0, 0);
   });
@@ -549,7 +548,7 @@ async function viewApply(q) {
       field('cannot_more', '還有其他不要替你說的事（可以不填）', { max: 300, ph: '例：不要提到分期' }))]],
     [INV ? '最後三題，然後送出' : '最後確認，然後送出', [INV ? extraCard : el('div', { class: 'card' }, phrasesF),
       el('div', { class: 'card' }, field('ref_code', '推薦碼（沒有可以不填）', { max: 12, value: ((INV && INV.ref_code) || q.ref || '').toUpperCase() })),
-      box, btn, el('p', { class: 'hint', text: INV ? '送出後馬上出現你的登入碼。' : '送出後不會馬上開始留言，要等我們審核通過。' })]]];
+      box, btn, el('p', { class: 'hint', text: INV ? '送出後馬上出現你的開通驗證碼。' : '送出後不會馬上開始留言，要等我們審核通過。' })]]];
   const pane = S.map((x, i) => { const d = el('div', {}, ...x[1]); d.dataset.step = i; d.hidden = true; return d; });
   const head = el('div'), nav = el('div', { style: 'display:flex;gap:10px;margin-top:16px' });
   const okA = a => a.pick && (a.pick !== 4 || (a.own || '').length >= 4);
@@ -571,6 +570,7 @@ async function viewApply(q) {
   }
   show(
     el('h1', { text: '線上開通' }),
+    el('a', { class: 'btn line small', id: 'hx_have', href: '#verify', style: 'margin:0 0 12px', text: '我已經有開通驗證碼' }),
     el('p', { text: (INV ? '歡迎，這是給你的專屬開通連結。' : '') + '一共 5 步，大約 8 到 12 分鐘。中途離開沒關係，再點同一條連結會接著填。' }),
     head, ...pane, nav);
   go(cur, true);
@@ -616,7 +616,7 @@ function needKey() {
   const go = el('button', { class: 'btn block', type: 'button', text: '進入我的店' });
   const run = async () => {
     const code = inp.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '');
-    if (code.length !== 7) return box.replaceChildren(note('bad', '登入碼是 7 個數字，請再看一次我們傳給你的訊息'));
+    if (code.length !== 7) return box.replaceChildren(note('bad', '開通驗證碼是 7 個數字，請再看一次我們傳給你的訊息'));
     go.disabled = true; go.textContent = '登入中…';
     const r = await api5('login', { code });
     go.disabled = false; go.textContent = '進入我的店';
@@ -626,10 +626,10 @@ function needKey() {
   go.addEventListener('click', run);
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
   show(el('h1', { text: '商家登入' }),
-    el('p', { text: '輸入我們在官方 LINE 給你的登入碼。輸入一次，這支手機之後就會記得你。' }),
+    el('p', { text: '輸入我們在官方 LINE 給你的開通驗證碼。輸入一次，這支手機之後就會記得你。' }),
     ME && ME.error ? note('bad', ME.error) : null,
-    el('div', { class: 'card' }, el('label', { for: 'lc', text: '登入碼' }), inp, el('div', { style: 'margin-top:12px' }, go), box),
-    el('p', { class: 'hint', text: '找不到登入碼？到官方 LINE 跟我們說一聲，馬上補給你。' }),
+    el('div', { class: 'card' }, el('label', { for: 'lc', text: '開通驗證碼' }), inp, el('div', { style: 'margin-top:12px' }, go), box),
+    el('p', { class: 'hint', text: '找不到開通驗證碼？到官方 LINE 跟我們說一聲，馬上補給你。' }),
     el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin-top:12px' }, el('a', { class: 'btn line', href: LINE_URL, text: '到 LINE 找我們' }), el('a', { class: 'btn line', href: '#apply', text: '還沒開通，我要申請' })));
 }
 function shopHead() {
@@ -701,19 +701,40 @@ async function loadChain() {
   if (ME) ME.chain2 = x.ok ? x : { error: x.error };
   return ME ? ME.chain2 : x;
 }
+// ---------- 已經有開通驗證碼：傳給官方 LINE、約時間 ----------
+function viewVerify() {
+  const inp = el('input', { id: 'vc', inputmode: 'numeric', autocomplete: 'off', maxlength: 9, placeholder: '7 個數字', class: 'code', style: 'text-align:center' }), box = el('div'), after = el('div');
+  const run = async () => {
+    const code = inp.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '');
+    box.replaceChildren(); after.replaceChildren();
+    if (code.length !== 7) return box.replaceChildren(note('bad', '開通驗證碼是 7 個數字，請再看一次'));
+    go.disabled = true; const r = await api5('login', { code }); go.disabled = false;
+    if (!r.ok) return box.replaceChildren(note('bad', r.error));
+    store.set('hx_key', r.token); ME = null;
+    after.replaceChildren(bookCard(r.name, code)); after.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  const go = el('button', { class: 'btn block', type: 'button', text: '下一步', onclick: run });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+  show(el('h1', { text: '傳開通驗證碼、約時間' }),
+    el('div', { class: 'card' }, el('label', { for: 'vc', text: '你的開通驗證碼' }), inp, el('div', { style: 'margin-top:12px' }, go), box), after,
+    el('div', { class: 'card' }, el('b', { text: '還沒有驗證碼' }), el('p', { text: '要先填資料，填完才會有。' }), el('a', { class: 'btn line small', href: '#apply', text: '去填資料' })));
+}
 // ---------- 帳號登入：請店家在官方 LINE 留一個方便的半小時，由本場直接回他 ----------
-function bookCard(name) {
-  const text = (name ? name + '，' : '') + '要約時間登入帳號。\n我方便的半小時：＿月＿日，＿點＿分開始';
+const showCode = c => c ? c.slice(0, 3) + ' ' + c.slice(3) : '';
+const lineText = (name, code) => (name ? name + '\n' : '') + (code !== null ? '開通驗證碼：' + showCode(code) + '\n' : '要約時間登入帳號\n') + '我方便的半小時：＿月＿日，＿點＿分開始';
+const lineHref = t => 'https://line.me/R/oaMessage/%40369vmmzg/?' + encodeURIComponent(t);
+function bookCard(name, code = null) {
+  const text = lineText(name, code);
   const msg = el('div');
   const list = a => el('ul', { style: 'margin:6px 0 0 20px;padding:0;line-height:1.75' }, a.map(t => el('li', { text: t })));
-  return el('div', { class: 'card', id: 'hx_book' }, el('b', { text: '約一個時間，讓我們登入你的帳號' }),
-    el('p', { text: '在官方 LINE 留一個你方便的半小時，我們會直接回你可不可以。' }),
+  return el('div', { class: 'card', id: 'hx_book' }, el('b', { text: code !== null ? '最後一步：傳給官方 LINE' : '約一個時間，讓我們登入你的帳號' }),
+    el('p', { text: '話已經幫你寫好了，填上你方便的半小時就能傳。我們會在 LINE 回你可不可以。' }),
     el('div', { style: 'padding:12px 14px;border-radius:12px;background:var(--cream);white-space:pre-line;color:var(--navy)', text }),
     el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px' },
-      el('a', { class: 'btn small', id: 'hx_line_time', href: 'https://line.me/R/oaMessage/%40369vmmzg/?' + encodeURIComponent(text), target: '_blank', rel: 'noopener', text: '到 LINE 留時間' }),
+      el('a', { class: 'btn small', id: 'hx_line_time', href: lineHref(text), target: '_blank', rel: 'noopener', text: '傳給官方 LINE' }),
       el('button', { class: 'btn line small', type: 'button', text: '複製這段話', onclick: async () => { try { await navigator.clipboard.writeText(text); msg.replaceChildren(note('ok', '已複製，貼到官方 LINE 填上時間就好')); } catch { msg.replaceChildren(note('bad', '複製不了，請長按上面那段話選取')); } } })), msg,
-    el('b', { style: 'display:block;margin-top:16px', text: '時間到之前，請先準備好' }), list(['IG 和脆的帳號、密碼。先自己登入一次，確定能用。', '手機放身邊，可能會收到驗證碼。']),
-    el('b', { style: 'display:block;margin-top:10px', text: '時間到了這樣做' }), list(['在官方 LINE 傳帳號和密碼給我們。', '收到驗證碼，也馬上傳過來。', '我們回「登入好了」之後，長按剛剛那幾則訊息，按「收回」。']),
+    el('b', { style: 'display:block;margin-top:16px', text: '時間到之前，請先準備好' }), list(['IG 和脆的帳號、密碼。先自己登入一次，確定能用。', '手機放身邊，IG 或脆可能會傳簡訊碼給你。']),
+    el('b', { style: 'display:block;margin-top:10px', text: '時間到了這樣做' }), list(['在官方 LINE 傳帳號和密碼給我們。', '收到 IG／脆簡訊碼，也馬上傳過來。', '我們回「登入好了」之後，長按剛剛那幾則訊息，按「收回」。']),
     el('p', { style: 'margin:10px 0 0;font-weight:700;color:var(--bad)', text: '請不要提早傳密碼，約好的時間到了再傳。' }));
 }
 function setupLights(list) {
@@ -736,7 +757,7 @@ async function viewRefer() {
     inviteBtn.disabled = false; inviteBtn.textContent = '再邀請一位';
     if (!x.ok) return box.replaceChildren(note('bad', x.error));
     const l = location.origin + location.pathname + '#apply&inv=' + x.token;
-    const say = '我在用「海巡留人系統」，它會幫店家在脆上接住正在找他的客人。這是我給你的開通連結，大約 10 分鐘，填完會拿到登入碼：' + l;
+    const say = '我在用「海巡留人系統」，它會幫店家在脆上接住正在找他的客人。這是我給你的開通連結，大約 10 分鐘，填完會拿到開通驗證碼：' + l;
     const done = el('div');
     box.replaceChildren(note('ok', '邀請連結做好了，已經帶上你的推薦碼。一條連結只能給一位朋友用，14 天內有效。'),
       el('p', { class: 'hint', style: 'word-break:break-all', text: l }),
@@ -832,12 +853,12 @@ async function viewAdmin() {
     return el('div', { class: 'card' },
       el('div', { style: 'display:flex;justify-content:space-between;gap:8px;align-items:center' }, el('b', { text: m.name + (m.internal ? '（自己的品牌）' : '') }), statusTag(m.status)),
       el('div', { class: 'hint', text: '推薦碼 ' + m.ref_code + '｜推薦人：' + (m.referrer_name || '沒有') + '｜轉正式：' + (m.active_since ? String(m.active_since).slice(0, 10) : '還沒') + '｜數字更新：' + fmtTime(m.stats_updated) }),
-      (() => { const x = shopMap[m.id]; if (!x) return null; const say = '到「海巡系統總頁面」點「我是商家」，輸入登入碼 ' + x.login_code + ' 就能看每天的成果。';
+      (() => { const x = shopMap[m.id]; if (!x) return null; const say = '到「海巡系統總頁面」點「我是商家」，輸入開通驗證碼 ' + x.login_code + ' 就能看每天的成果。';
         return el('div', { class: 'card', style: 'background:#F1ECDF;margin:8px 0' },
-          el('div', { class: 'row' }, el('span', { text: '登入碼' }), el('b', { class: 'code', text: x.login_code.slice(0, 3) + ' ' + x.login_code.slice(3) })),
+          el('div', { class: 'row' }, el('span', { text: '開通驗證碼' }), el('b', { class: 'code', text: x.login_code.slice(0, 3) + ' ' + x.login_code.slice(3) })),
           el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
             el('button', { class: 'btn small', type: 'button', text: '複製給店家的登入說明', onclick: async () => { try { await navigator.clipboard.writeText(say); msg.replaceChildren(note('ok', '已複製 ' + m.name + ' 的登入說明，貼到 LINE 給他就好')); } catch { msg.replaceChildren(note('ok', say)); } window.scrollTo(0, 0); } }),
-            el('button', { class: 'btn line small', type: 'button', text: '換一組登入碼', onclick: async () => { const y = await api2('reset_login', { admin_key: key, merchant_id: m.id }); if (!y.ok) { msg.replaceChildren(note('bad', y.error)); window.scrollTo(0, 0); return; } await viewAdmin(); document.getElementById('amsg').replaceChildren(note('ok', m.name + ' 的登入碼已換新，記得重新傳給他')); } })),
+            el('button', { class: 'btn line small', type: 'button', text: '換一組開通驗證碼', onclick: async () => { const y = await api2('reset_login', { admin_key: key, merchant_id: m.id }); if (!y.ok) { msg.replaceChildren(note('bad', y.error)); window.scrollTo(0, 0); return; } await viewAdmin(); document.getElementById('amsg').replaceChildren(note('ok', m.name + ' 的開通驗證碼已換新，記得重新傳給他')); } })),
           el('div', { class: 'hint', style: 'margin-top:8px', text: '行業：' + (x.occupation || x.job_desc || '還沒設定') + '｜找客人的字：' + (x.patrol_keywords || '還沒設定') })); })(),
       (() => { if (!C.ok) return null; const inc = C.pays.filter(p => p.to === m.id); const me = C.people.find(p => p.id === m.id);
         return el('div', {}, el('p', { style: 'margin-top:8px', text: (me && me.out ? '已出局獨立｜' : '') + '上一位：' + ((me && me.hang_name) || '沒有') }),
@@ -882,13 +903,13 @@ async function viewAdmin() {
       const x = await api2('invite_new', { admin_key: key, shop_name: nm.value.trim(), ref_code: rc.value.trim() });
       if (!x.ok) return res.replaceChildren(note('bad', x.error));
       const link = base + '#apply&inv=' + x.token;
-      const say = '這是你的海巡留人系統開通連結，大約 10 分鐘，填完會拿到登入碼：' + link;
+      const say = '這是你的海巡留人系統開通連結，大約 10 分鐘，填完會拿到開通驗證碼：' + link;
       res.replaceChildren(note('ok', '邀請連結做好了，14 天內有效，只能用一次。'), el('p', { class: 'hint', style: 'word-break:break-all', text: link }),
         el('button', { class: 'btn small', type: 'button', text: '複製給店家的邀請訊息', onclick: async () => { try { await navigator.clipboard.writeText(say); res.append(note('ok', '已複製，貼到 LINE 給他')); } catch { res.append(note('ok', say)); } } }));
     };
     const list = (C.ok && C.invites ? C.invites : []).map(i => { const st = i.used_at ? ['已開通：' + (i.merchant_name || ''), 'ok'] : (new Date(i.expires_at) < new Date() ? ['過期了', 'bad'] : ['還沒填', 'warn']);
       return el('div', { class: 'row' }, el('span', { text: (i.shop_name || '沒寫店名') + '｜' + fmtTime(i.created_at) }), el('span', { class: 'tag ' + st[1], text: st[0] })); });
-    return el('div', { class: 'card' }, el('p', { class: 'hint', text: '按下去會產生一條專屬連結。店家點連結、填完資料和 20 題，才會拿到登入碼，不用我們再按通過。' }),
+    return el('div', { class: 'card' }, el('p', { class: 'hint', text: '按下去會產生一條專屬連結。店家點連結、填完資料和 20 題，才會拿到開通驗證碼，不用我們再按通過。' }),
       el('div', { class: 'grid2' }, nm, rc), el('div', { style: 'margin-top:10px' }, el('button', { class: 'btn', type: 'button', text: '發邀請', onclick: mk })), res,
       list.length ? [el('b', { style: 'display:block;margin-top:14px', text: '最近發出的邀請' }), list] : null);
   })();
@@ -956,6 +977,7 @@ async function render() {
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === route));
   window.scrollTo(0, 0);
   if (route === 'apply') return viewApply(q);
+  if (route === 'verify') return viewVerify();
   if (route === 'admin') return viewAdmin();
   if (route === 'board') return viewBoard();
   if (route === 'linesetup') return viewLineSetup(q);
