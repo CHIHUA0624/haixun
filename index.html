@@ -239,7 +239,7 @@ async function viewApply(q) {
   const f = {};
   const extra = { line_when: (DRAFT.__extra && DRAFT.__extra.line_when) || '', daily_limit: (DRAFT.__extra && DRAFT.__extra.daily_limit) || 0, agreed: false };
   const pick = { cat: '', job: '', none: false, answers: [], gen: '' };
-  const igs = { on: DRAFT.__igsame !== false };
+  const igs = { on: false };
   const reg = { all: !!(DRAFT.__reg && DRAFT.__reg.all), cities: (DRAFT.__reg && DRAFT.__reg.cities) || [], modes: (DRAFT.__reg && DRAFT.__reg.modes) || [] };
   const regionStr = () => { const a = reg.all ? '全台都接' : reg.cities.join('、'); return (a + (reg.modes.length ? '｜' + reg.modes.join('・') : '')).slice(0, 40); };
   const regBox = el('div');
@@ -403,7 +403,7 @@ async function viewApply(q) {
     const handle = v => (v || '').replace(/^https?:\/\/(www\.)?(threads\.(net|com)|instagram\.com)\//i, '').replace(/[\/?].*$/, '').replace(/^@+/, '').trim();
     const th = handle(body.threads), ig = handle(body.ig);
     if (!/^[A-Za-z0-9._]{1,30}$/.test(th)) return stop('請填脆的帳號：是英文、數字那一串，不是顯示的名字。例如 @abc.shop，貼個人頁面的網址也可以');
-    if (body.ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) return stop('IG 帳號格式不對，例如 @abc.shop');
+    if (!/^[A-Za-z0-9._]{1,30}$/.test(ig)) return stop('請填 IG 帳號：是英文、數字那一串，例如 @abc.shop，貼個人頁面的網址也可以');
     if (INV) {
       if (!pick.job) return stop('請選你的行業；清單沒有的話，點「沒有我的職業」輸入職業，馬上可以往下填');
       if ((body.life_stories || '').length < 6) return stop('最後一步：請寫 2、3 件店裡真的發生過的事，短短幾句就好');
@@ -453,7 +453,7 @@ async function viewApply(q) {
   const phrasesF = field('customer_phrases', '客人常問你的話', { area: true, ph: '例：眉毛好難畫、想做霧眉會痛嗎、多久要補色', max: 1000, hint: '清單沒有你的行業時請寫 3 句；有選行業的可以不填。' });
   field('tone', '', { max: 300 });
   const igSame = el('input', { type: 'checkbox', id: 'f_ig_same', style: 'width:22px;height:22px;flex:none;margin:2px 10px 0 0' }); igSame.checked = igs.on;
-  const igWrap = el('div', {}, field('ig', 'IG 的帳號名稱', { ph: '例：@abc.shop', max: 60, hint: '跟脆不一樣才需要填；沒有 IG 就留空。' })); igWrap.hidden = igs.on;
+  const igWrap = el('div', {}, field('ig', 'IG 的帳號名稱（只要名稱，不用密碼）', { ph: '例：@abc.shop', max: 60, hint: 'IG 和脆是兩個帳號，請分開填，就算名稱一樣也要填。客人想看作品時，我們從這裡挑給他。' }));
   igSame.addEventListener('change', () => { igs.on = igSame.checked; igWrap.hidden = igs.on; saveDraft(); });
   const talkEmpty = el('div', { class: 'card' }, el('p', { text: '還沒選行業，所以題目還沒出來。請按「上一步」選你的行業。' }));
   const S = [
@@ -464,7 +464,7 @@ async function viewApply(q) {
     ['你會怎麼回客人', [talkBox, talkEmpty]],
     ['你的帳號', [el('div', { class: 'card' },
       field('threads', '脆的帳號名稱（只要名稱，不用密碼）', { ph: '例：@abc.shop', max: 60, hint: '先讓我們認識你的帳號。密碼不在這裡填，之後會另外帶你做。貼個人頁面的網址也可以。' }),
-      el('label', { for: 'f_ig_same', style: 'display:flex;align-items:flex-start;font-weight:400;margin-top:12px' }, igSame, el('span', { text: '我的 IG 也是同一個名稱' })), igWrap,
+      igWrap,
       field('official_line', '你的官方 LINE', { ph: '例：@abc1234', max: 80, hint: '留言會把客人帶到這裡。' })),
      el('div', { class: 'card' },
       field('cannot_say', '我們絕對不會替你說的事', { area: true, ph: '可以直接點下面的，也可以自己寫', max: 1500, hint: '直接寫那件事就好，前面不用加「不」。寫「保證效果」，我們就絕對不會替你保證效果。這份清單由你負責內容正確。' }),
@@ -479,7 +479,7 @@ async function viewApply(q) {
     () => !f.shop_name.value.trim() ? '請填店名' : (!reg.all && !reg.cities.length) ? '請選服務地區；全台都接的話，點「全台都接」' : !reg.modes.length ? '請選客人怎麼跟你成交：到店、到府或線上' : !/^[0-9+\-() ]{8,20}$/.test(half(f.phone.value.trim())) ? '請填可以聯絡到你的電話' : '',
     () => pick.job ? '' : INV ? '請選你的行業；清單沒有的話，點「沒有我的職業」輸入職業，馬上可以往下填' : (jobDesc.value.trim().length >= 4 ? '' : '請選你的行業；找不到的話，點「沒有我的職業」寫一句你在做什麼'),
     () => { if (!pick.job) return ''; const left = pick.answers.filter(a => !okA(a)).length; return left ? '「你會怎麼回客人」還有 ' + left + ' 題沒選，每題選一句最像你的' : ''; },
-    () => /^[A-Za-z0-9._]{1,30}$/.test(half(f.threads.value.trim()).replace(/^https?:\/\/(www\.)?(threads\.(net|com)|instagram\.com)\//i, '').replace(/[\/?].*$/, '').replace(/^@+/, '').trim()) ? '' : '請填脆的帳號：是英文、數字那一串，不是顯示的名字。例如 @abc.shop，貼個人頁面的網址也可以',
+    () => { const hd = v => half(v.trim()).replace(/^https?:\/\/(www\.)?(threads\.(net|com)|instagram\.com)\//i, '').replace(/[\/?].*$/, '').replace(/^@+/, '').trim(), okH = v => /^[A-Za-z0-9._]{1,30}$/.test(hd(v)); return !okH(f.threads.value) ? '請填脆的帳號：是英文、數字那一串，不是顯示的名字。例如 @abc.shop，貼個人頁面的網址也可以' : !okH(f.ig.value) ? '請填 IG 帳號：是英文、數字那一串，例如 @abc.shop，貼個人頁面的網址也可以' : ''; },
     () => ''];
   var cur = Math.min(S.length - 1, Math.max(0, Number(DRAFT.__step) || 0));
   function go(n, quiet) {
