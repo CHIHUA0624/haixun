@@ -234,10 +234,10 @@ async function viewApply(q) {
     if (js.ok && js.job) { JOB = js.job; if (JOB.status === 'pending' && !QUICK) { prog('wait'); return waitPage(JOB); } }
   }
   const DKEY = INV ? 'hx_draft_' + INV.token : '';
-  const saveDraft = () => { if (!DKEY) return; const d = {}; for (const k in f) d[k] = f[k].value; d.__reg = reg; d.__igsame = igs.on; d.__step = typeof cur === 'number' ? cur : 0; d.__gen = pick.gen || ''; d.__job = pick.job; d.__cat = pick.cat; d.__ans = pick.answers; d.__extra = { line_when: extra.line_when, daily_limit: extra.daily_limit, rush: !!extra.rush, trial: !!extra.trial }; store.set(DKEY, JSON.stringify(d)); };
+  const saveDraft = () => { if (!DKEY) return; const d = {}; for (const k in f) d[k] = f[k].value; d.__reg = reg; d.__igsame = igs.on; d.__step = typeof cur === 'number' ? cur : 0; d.__gen = pick.gen || ''; d.__job = pick.job; d.__cat = pick.cat; d.__ans = pick.answers; d.__extra = { line_when: extra.line_when, daily_limit: extra.daily_limit, rush: !!extra.rush, trial: !!extra.trial, pack: extra.pack || '' }; store.set(DKEY, JSON.stringify(d)); };
   let DRAFT = {}; if (DKEY) { try { DRAFT = JSON.parse(store.get(DKEY) || '{}') || {}; } catch { DRAFT = {}; } }
   const f = {};
-  const extra = { line_when: (DRAFT.__extra && DRAFT.__extra.line_when) || '', daily_limit: (DRAFT.__extra && DRAFT.__extra.daily_limit) || 0, agreed: false, rush: !!(DRAFT.__extra && DRAFT.__extra.rush), trial: !!(DRAFT.__extra && DRAFT.__extra.trial) };
+  const extra = { line_when: (DRAFT.__extra && DRAFT.__extra.line_when) || '', daily_limit: (DRAFT.__extra && DRAFT.__extra.daily_limit) || 0, agreed: false, rush: !!(DRAFT.__extra && DRAFT.__extra.rush), trial: !!(DRAFT.__extra && DRAFT.__extra.trial), pack: (DRAFT.__extra && DRAFT.__extra.pack) || '' };
   const pick = { cat: '', job: '', none: false, answers: [], gen: '' };
   const igs = { on: false };
   const reg = { all: !!(DRAFT.__reg && DRAFT.__reg.all), cities: (DRAFT.__reg && DRAFT.__reg.cities) || [], modes: (DRAFT.__reg && DRAFT.__reg.modes) || [] };
@@ -295,7 +295,7 @@ async function viewApply(q) {
       const go = () => { if (!okAns(a)) return warn.replaceChildren(note('bad', a.pick === 4 ? '請寫下你會怎麼回，再按下一題' : '請先選一句')); step(); saveDraft(); draw(); };
       const doneN = pick.answers.filter(okAns).length, leftMin = Math.max(1, Math.ceil((qs.length - doneN) * 15 / 60));
       const btns = [1, 2, 3, 4, 5].map(n => {
-        const b = el('button', { class: 'opt' + (a.pick === n ? ' on' : ''), type: 'button', 'aria-pressed': a.pick === n ? 'true' : 'false' }, n < 4 ? x.a[n - 1] : (n === 4 ? '都不像我，我自己寫' : '我沒有做這項'), n < 4 ? el('small', { text: STYLE_NAMES[n] }) : (n === 5 ? el('small', { text: '之後不幫你找這類問題，也不替你回' }) : null));
+        const b = el('button', { class: 'opt' + (a.pick === n ? ' on' : ''), type: 'button', 'data-q': '1', 'aria-pressed': a.pick === n ? 'true' : 'false' }, n < 4 ? x.a[n - 1] : (n === 4 ? '都不像我，我自己寫' : '我沒有做這項'), n < 4 ? el('small', { text: STYLE_NAMES[n] }) : (n === 5 ? el('small', { text: '之後不幫你找這類問題，也不替你回' }) : null));
         b.addEventListener('click', () => { a.pick = n; if (n !== 4) { step(); saveDraft(); return draw(); } btns.forEach((o, k) => { o.classList.toggle('on', k === 3); o.setAttribute('aria-pressed', k === 3 ? 'true' : 'false'); }); own.classList.remove('hide'); own.focus(); });
         return b;
       });
@@ -389,6 +389,7 @@ async function viewApply(q) {
     if (SEE) return doneView({ login_code: '12345678', token: '', name: (f.shop_name.value.trim() || '預覽店') + '（預覽畫面，沒有真的送出）' });
     const body = {}; for (const k in f) body[k] = f[k].value.trim();
     body.phone = half(body.phone); body.threads = half(body.threads); body.ig = half(body.ig); body.official_line = half(body.official_line); if (igs.on) body.ig = body.threads;
+    body.tone = '口氣包：' + extra.pack;
     body.cannot_say = ['報價', '保證效果', '批評別家', extra.rush ? '' : '答應急件', extra.trial ? '' : '免費試用', (body.cannot_more || '').trim()].filter(Boolean).join('、');
     { const o = document.getElementById('hx_here'); if (o) o.remove(); }
     body.region = regionStr();
@@ -459,13 +460,27 @@ async function viewApply(q) {
   const igSame = el('input', { type: 'checkbox', id: 'f_ig_same', style: 'width:22px;height:22px;flex:none;margin:2px 10px 0 0' }); igSame.checked = igs.on;
   const igWrap = el('div', {}, field('ig', 'IG 的帳號名稱（只要名稱，不用密碼）', { ph: '例：@abc.shop', max: 60, hint: 'IG 和脆是兩個帳號，請分開填，就算名稱一樣也要填。客人想看作品時，我們從這裡挑給他。' }));
   igSame.addEventListener('change', () => { igs.on = igSame.checked; igWrap.hidden = igs.on; saveDraft(); });
+  const PACKS = [
+    { k: '坦白型', d: '像內行朋友，先講一句這行的實話，再補一個小細節。穩、不搞笑。', a: ['會滑一小時的人，通常已經比過三家了。這行最容易踩的坑是只看照片、沒問細節，想問的直接丟官方 LINE。', '謝謝。看起來不錯是基本，做完還找得到人才是重點，這個我們有。'] },
+    { k: '故宮南院小編', d: '字很少、語氣很平，反差就是笑點；正經資訊放後面一句帶過。', a: ['一小時。辛苦了。想問的在官方 LINE，不用再滑。', '有眼光。細節在官方 LINE。'] },
+    { k: '新光三越小編', d: '白爛、自嘲、拿自己的生意開玩笑，一句就收，不硬推。', a: ['滑一小時還沒下手，你比我老闆還難搞定。官方 LINE 等你。', '先別誇，我會當真。想看更多，官方 LINE 有。'] }];
+  if (!PACKS.some(x => x.k === extra.pack)) extra.pack = '坦白型';
+  const packCard = el('div', { class: 'card' });
+  const drawPack = () => packCard.replaceChildren(
+    el('b', { text: '先選一種口氣' }),
+    el('p', { class: 'hint', text: '同樣兩句客人的話，三種口氣各回一次。點一個最像你的，之後替你留言都用這種口氣。' }),
+    el('div', { style: 'margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0', text: '客人說：朋友推薦我來看看，結果滑了一小時' }), el('p', { style: 'margin:4px 0 0', text: '客人說：你們家看起來不錯欸' })),
+    ...PACKS.map(x => { const on = extra.pack === x.k; return el('button', { type: 'button', class: 'opt' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', style: 'display:block;width:100%;text-align:left;margin:10px 0', onclick: () => { extra.pack = x.k; saveDraft(); drawPack(); } },
+      el('b', { style: 'display:block', text: x.k + (on ? '（已選）' : '') }), el('span', { class: 'hint', style: 'display:block;margin:2px 0 8px', text: x.d }), el('span', { style: 'display:block', text: '回第一句：' + x.a[0] }), el('span', { style: 'display:block;margin-top:6px', text: '回第二句：' + x.a[1] })); }),
+    el('p', { class: 'hint', text: '不管哪一種，對方生氣、難過、提到健康或錢的困難時，我們都不開玩笑。' }));
+  drawPack();
   const talkEmpty = el('div', { class: 'card' }, el('p', { text: '還沒選行業，所以題目還沒出來。請按「上一步」選你的行業。' }));
   const S = [
     ['你的店', [el('div', { class: 'card' },
       field('shop_name', '店名', { max: 60, value: INV ? INV.shop_name : '' }), field('owner_name', '負責人', { max: 40 }),
       field('phone', '聯絡電話', { mode: 'tel', max: 20 }), regBox)]],
     ['你做哪一行', [el('div', { class: 'card' }, jobBox)]],
-    ['你會怎麼回客人', [talkBox, talkEmpty]],
+    ['你會怎麼回客人', [packCard, talkBox, talkEmpty]],
     ['你的帳號', [el('div', { class: 'card' },
       field('threads', '脆的帳號名稱（只要名稱，不用密碼）', { ph: '例：@abc.shop', max: 60, hint: '先讓我們認識你的帳號。密碼不在這裡填，之後會另外帶你做。貼個人頁面的網址也可以。' }),
       igWrap,
@@ -843,9 +858,9 @@ async function viewBoard() {
     const rows = [['負責人／電話', (m.owner_name || '沒填') + '／' + (m.phone || '沒填')], ['地區與成交方式', m.region || '沒填'], ['行業', (m.occupation || '沒填') + (m.job_desc ? '（' + m.job_desc + '）' : '')],
       ['脆帳號', m.threads_handle ? '@' + m.threads_handle : '沒填'], ['IG', m.ig_handle ? '@' + m.ig_handle : '沒填'], ['他的官方 LINE', m.official_line || '沒填'],
       ['找客人的關鍵字', (m.patrol_keywords || '沒有') + (m.kw_pending ? '（暫用，專屬關鍵字系統補上中）' : '')], ['要避開的字', m.exclude_words || ((m.not_offered || []).length && !m.exclude_done_at ? '整理中，一小時內補上' : '沒有')],
-      ['說話方式', style], ['平常會說的話', m.tone_line || '沒填'], ['絕對不替他說', m.cannot_say || '沒填'], ['店裡發生過的事', m.life_stories || '沒填'], ['最在意', m.cares_about || '沒填'],
+      ['說話方式', style], ['口氣包', (m.tone_line || '').replace(/^口氣包：/, '') || '沒填'], ['絕對不替他說', m.cannot_say || '沒填'], ['店裡發生過的事', m.life_stories || '沒填'], ['最在意', m.cares_about || '沒填'],
       ['什麼時候請客人加 LINE', m.line_when || '沒填'], ['一天最多留幾則', m.daily_limit ? m.daily_limit + ' 則' : '沒填'], ['同意我們的做法', m.rules_agreed_at ? fmtTime(m.rules_agreed_at) : '還沒'], ['綁定官方 LINE', m.line_bound ? '已綁定' : '還沒']];
-    const lack = rows.filter(x => /沒填|還沒$/.test(x[1]) && !['IG', '平常會說的話'].includes(x[0])).map(x => x[0]);
+    const lack = rows.filter(x => /沒填|還沒$/.test(x[1]) && !['IG'].includes(x[0])).map(x => x[0]);
     const msg = el('div');
     const offers = (m.not_offered || []).map(qq => el('div', { class: 'row' }, el('span', { style: 'flex:1', text: qq }), el('button', { class: 'btn line small', type: 'button', text: '改回有做', onclick: async (e) => { e.target.disabled = true; const x = await api5('admin_offer', { admin_key: key, merchant_id: m.id, question: qq }); if (!x.ok) { e.target.disabled = false; return msg.replaceChildren(note('bad', x.error || '沒改成功')); } viewBoard(); } })));
     const text = '【' + m.name + '】開通清單\n' + rows.map(x => x[0] + '：' + x[1]).join('\n') + ((m.not_offered || []).length ? '\n沒有做的項目：' + m.not_offered.join('、') : '');
