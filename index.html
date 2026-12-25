@@ -234,10 +234,10 @@ async function viewApply(q) {
     if (js.ok && js.job) { JOB = js.job; if (JOB.status === 'pending' && !QUICK) { prog('wait'); return waitPage(JOB); } }
   }
   const DKEY = INV ? 'hx_draft_' + INV.token : '';
-  const saveDraft = () => { if (!DKEY) return; const d = {}; for (const k in f) d[k] = f[k].value; d.__reg = reg; d.__igsame = igs.on; d.__step = typeof cur === 'number' ? cur : 0; d.__gen = pick.gen || ''; d.__job = pick.job; d.__cat = pick.cat; d.__ans = pick.answers; d.__extra = { line_when: extra.line_when, daily_limit: extra.daily_limit, rush: !!extra.rush, trial: !!extra.trial, pack: extra.pack || '' }; store.set(DKEY, JSON.stringify(d)); };
+  const saveDraft = () => { if (!DKEY) return; const d = {}; for (const k in f) d[k] = f[k].value; d.__reg = reg; d.__igsame = igs.on; d.__step = typeof cur === 'number' ? cur : 0; d.__gen = pick.gen || ''; d.__job = pick.job; d.__cat = pick.cat; d.__ans = pick.answers; d.__extra = { line_when: extra.line_when, daily_limit: extra.daily_limit, rush: !!extra.rush, trial: !!extra.trial, packs: extra.packs || [] }; store.set(DKEY, JSON.stringify(d)); };
   let DRAFT = {}; if (DKEY) { try { DRAFT = JSON.parse(store.get(DKEY) || '{}') || {}; } catch { DRAFT = {}; } }
   const f = {};
-  const extra = { line_when: (DRAFT.__extra && DRAFT.__extra.line_when) || '', daily_limit: (DRAFT.__extra && DRAFT.__extra.daily_limit) || 0, agreed: false, rush: !!(DRAFT.__extra && DRAFT.__extra.rush), trial: !!(DRAFT.__extra && DRAFT.__extra.trial), pack: (DRAFT.__extra && DRAFT.__extra.pack) || '' };
+  const extra = { line_when: (DRAFT.__extra && DRAFT.__extra.line_when) || '', daily_limit: (DRAFT.__extra && DRAFT.__extra.daily_limit) || 0, agreed: false, rush: !!(DRAFT.__extra && DRAFT.__extra.rush), trial: !!(DRAFT.__extra && DRAFT.__extra.trial), packs: (DRAFT.__extra && DRAFT.__extra.packs) || [] };
   const pick = { cat: '', job: '', none: false, answers: [], gen: '' };
   const igs = { on: false };
   const reg = { all: !!(DRAFT.__reg && DRAFT.__reg.all), cities: (DRAFT.__reg && DRAFT.__reg.cities) || [], modes: (DRAFT.__reg && DRAFT.__reg.modes) || [] };
@@ -389,7 +389,7 @@ async function viewApply(q) {
     if (SEE) return doneView({ login_code: '12345678', token: '', name: (f.shop_name.value.trim() || '預覽店') + '（預覽畫面，沒有真的送出）' });
     const body = {}; for (const k in f) body[k] = f[k].value.trim();
     body.phone = half(body.phone); body.threads = half(body.threads); body.ig = half(body.ig); body.official_line = half(body.official_line); if (igs.on) body.ig = body.threads;
-    body.tone = '口氣包：' + extra.pack;
+    body.tone = '口氣包：' + extra.packs.join('、');
     body.cannot_say = ['報價', '保證效果', '批評別家', extra.rush ? '' : '答應急件', extra.trial ? '' : '免費試用', (body.cannot_more || '').trim()].filter(Boolean).join('、');
     { const o = document.getElementById('hx_here'); if (o) o.remove(); }
     body.region = regionStr();
@@ -461,18 +461,31 @@ async function viewApply(q) {
   const igWrap = el('div', {}, field('ig', 'IG 的帳號名稱（只要名稱，不用密碼）', { ph: '例：@abc.shop', max: 60, hint: 'IG 和脆是兩個帳號，請分開填，就算名稱一樣也要填。客人想看作品時，我們從這裡挑給他。' }));
   igSame.addEventListener('change', () => { igs.on = igSame.checked; igWrap.hidden = igs.on; saveDraft(); });
   const PACKS = [
-    { k: '坦白型', d: '像內行朋友，先講一句這行的實話，再補一個小細節。穩、不搞笑。', a: ['會滑一小時的人，通常已經比過三家了。這行最容易踩的坑是只看照片、沒問細節，想問的直接丟官方 LINE。', '謝謝。看起來不錯是基本，做完還找得到人才是重點，這個我們有。'] },
-    { k: '故宮南院小編', d: '字很少、語氣很平，反差就是笑點；正經資訊放後面一句帶過。', a: ['一小時。辛苦了。想問的在官方 LINE，不用再滑。', '有眼光。細節在官方 LINE。'] },
-    { k: '新光三越小編', d: '白爛、自嘲、拿自己的生意開玩笑，一句就收，不硬推。', a: ['滑一小時還沒下手，你比我老闆還難搞定。官方 LINE 等你。', '先別誇，我會當真。想看更多，官方 LINE 有。'] }];
-  if (!PACKS.some(x => x.k === extra.pack)) extra.pack = '坦白型';
+    ['坦白型', '老實講，不裝懂', '會滑一小時的人，通常已經比過三家了。最容易踩的坑是只看照片、沒問細節，想問的直接丟官方 LINE。'],
+    ['鄰居大哥型', '像住附近的人在閒聊', '滑一小時眼睛都花了吧。就在附近而已，有空過來坐坐，官方 LINE 先打聲招呼。'],
+    ['自嘲老闆型', '拿自己開玩笑', '滑一小時還沒被我嚇跑，我先感動一下。想問的官方 LINE 都在。'],
+    ['溫柔姐姐型', '安撫，不說教', '慢慢看沒關係，不用急著決定。想到什麼再到官方 LINE 問就好。'],
+    ['過來人型', '我以前也這樣', '我以前找店也是這樣，滑到半夜還是選不出來。後來發現直接問最快，官方 LINE 在這。'],
+    ['數字算帳型', '用數字講話', '滑一小時大概看了六十則，直接問三分鐘就有答案。官方 LINE 在這。'],
+    ['接梗型', '接對方原話裡的梗', '朋友推薦還要自己滑一小時，這個朋友只做了一半。剩下一半官方 LINE 補給你。'],
+    ['短句收尾型', '兩句話，直接引導', '辛苦了。想問的直接到官方 LINE。'],
+    ['專業白話型', '把專業翻成白話', '滑再久，照片也看不出做工。該看哪三個地方，官方 LINE 一次講給你聽。'],
+    ['提醒型', '善意提醒，不嚇人', '提醒一下，只看照片容易漏掉細節。有疑問先到官方 LINE 問清楚再決定。'],
+    ['同病相憐型', '我懂你的煩', '我懂，越滑越不知道要選誰。把你卡住的點丟到官方 LINE，一起理一理。'],
+    ['店家日常型', '講店裡的小事', '店裡的日常都放在這個帳號了，滑一小時應該快看完了。剩下的官方 LINE 聊。'],
+    ['捧場型', '真心稱讚對方', '願意花一小時認真看的客人不多，謝謝你。想知道更多，官方 LINE 都在。'],
+    ['俏皮小編型', '流行句型，輕鬆好玩', '滑一小時，小編的存貨都被你看光了。新的在官方 LINE。'],
+    ['收尾導流型', '自然帶去官方 LINE', '謝謝朋友，也謝謝你滑這麼久。細節官方 LINE 比較好講。']].map(x => ({ k: x[0], d: x[1], a: x[2] }));
+  extra.packs = (Array.isArray(extra.packs) ? extra.packs : []).filter(k => PACKS.some(x => x.k === k)); if (!extra.packs.length) extra.packs = ['坦白型'];
   const packCard = el('div', { class: 'card' });
   const drawPack = () => packCard.replaceChildren(
-    el('b', { text: '先選一種口氣' }),
-    el('p', { class: 'hint', text: '同樣兩句客人的話，三種口氣各回一次。點一個最像你的，之後替你留言都用這種口氣。' }),
-    el('div', { style: 'margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0', text: '客人說：朋友推薦我來看看，結果滑了一小時' }), el('p', { style: 'margin:4px 0 0', text: '客人說：你們家看起來不錯欸' })),
-    ...PACKS.map(x => { const on = extra.pack === x.k; return el('button', { type: 'button', class: 'opt' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', style: 'display:block;width:100%;text-align:left;margin:10px 0', onclick: () => { extra.pack = x.k; saveDraft(); drawPack(); } },
-      el('b', { style: 'display:block', text: x.k + (on ? '（已選）' : '') }), el('span', { class: 'hint', style: 'display:block;margin:2px 0 8px', text: x.d }), el('span', { style: 'display:block', text: '回第一句：' + x.a[0] }), el('span', { style: 'display:block;margin-top:6px', text: '回第二句：' + x.a[1] })); }),
-    el('p', { class: 'hint', text: '不管哪一種，對方生氣、難過、提到健康或錢的困難時，我們都不開玩笑。' }));
+    el('b', { text: '先選你喜歡的口氣（可以選好幾種）' }),
+    el('p', { class: 'hint', text: '同一句客人的話，每種口氣各回一次。喜歡的都點起來，我們會在你選的幾種裡輪流用，留言才不會每則都一個樣。建議選 3 到 5 種。' }),
+    el('div', { style: 'margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0', text: '客人說：朋友推薦我來看看，結果滑了一小時' })),
+    note('ok', '已選 ' + extra.packs.length + ' 種：' + extra.packs.join('、')),
+    ...PACKS.map(x => { const on = extra.packs.includes(x.k); return el('button', { type: 'button', class: 'opt' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-pack': x.k, style: 'display:block;width:100%;text-align:left;margin:8px 0', onclick: () => { if (on) { if (extra.packs.length > 1) extra.packs = extra.packs.filter(k => k !== x.k); } else extra.packs.push(x.k); saveDraft(); const y = window.scrollY; drawPack(); window.scrollTo(0, y); } },
+      el('b', { style: 'display:block', text: (on ? '✓ ' : '') + x.k + '｜' + x.d }), el('span', { style: 'display:block;margin-top:4px', text: x.a })); }),
+    el('p', { class: 'hint', text: '不管選哪幾種，對方生氣、難過、客訴，或提到健康、錢的困難時，我們一律用最老實的坦白型，不開玩笑。' }));
   drawPack();
   const talkEmpty = el('div', { class: 'card' }, el('p', { text: '還沒選行業，所以題目還沒出來。請按「上一步」選你的行業。' }));
   const S = [
