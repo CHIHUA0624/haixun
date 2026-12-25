@@ -110,6 +110,35 @@ async function api3(action, body = {}) {
     return await r.json();
   } catch { return { ok: false, error: '連不上系統，請檢查網路後再試一次' }; }
 }
+// ---------- 口氣連動：同一個內容，照店家選的口氣講 ----------
+const TONE = {
+  '坦白型': { d: ['先講實話。', '老實回你。', '不繞圈，直接講。'], w: ['這種事先弄清楚最實在。', '不用不好意思，直接問就好。', '有問有差。'], l: ['不亂猜，看過才準。', '留言講不完整。', '老實說，這樣比較清楚。'] },
+  '鄰居大哥型': { d: ['欸，這個我知道。', '來，跟你說。', '這題好聊。'], w: ['別客氣，當鄰居聊就好。', '想到什麼就問，不用客氣。', '先聊聊再說。'], l: ['來來來，這邊。', '別客氣。', '走，換個地方講。'] },
+  '自嘲老闆型': { d: ['難得有我答得出來的。', '這題我會，終於輪到我表現。', '我話多，先講重點。'], w: ['我別的不會，聽人講話還可以。', '我平常話多，這句先認真聽。', '我看起來不可靠，回答還算可靠。'], l: ['我打字慢，先指個路。', '我一講就停不下來，留言區塞不下。', '怕我在這裡講太長。'] },
+  '溫柔姐姐型': { d: ['別擔心，慢慢看。', '不急，講給你聽。', '先放輕鬆。'], w: ['慢慢來沒關係。', '不用急著決定。', '想到什麼，再說就好。'], l: ['不急。', '慢慢看就好。', '有空再看，沒關係。'] },
+  '過來人型': { d: ['很多人一開始也卡在這。', '問過這題的人很多。', '先知道這點，少走冤枉路。'], w: ['很多人都是這樣走過來的。', '弄懂之後就會輕鬆很多。', '一開始都會這樣。'], l: ['少走一點冤枉路。', '很多人後來都是先看這個。', '不用自己摸索。'] },
+  '數字算帳型': { d: ['花你十秒。', '先講結論。', '先講第一重要的。'], w: ['花一分鐘問清楚，省下後面好幾天。', '問一句三十秒，比自己猜快。', '一個一個來，先解決第一個。'], l: ['三十秒的事。', '一步就到。', '省下你查半天的時間。'] },
+  '接梗型': { d: [q => '「' + q + '」，這句我接。', q => '看到「' + q + '」就停下來了。', q => '「' + q + '」，這題有意思。'], w: ['你這句講到重點了。', '這句我先記下來。', '這個點抓得很準。'], l: [q => '「' + q + '」，收到。', q => '「' + q + '」，馬上接。', q => '為了「' + q + '」，指條路給你。'] },
+  '短句收尾型': { d: [''], w: [''], l: [''] },
+  '專業白話型': { d: ['白話講。', '簡單說。', '不講術語。'], w: ['聽不懂的地方都可以問。', '先弄懂再決定。', '講白一點，就是要先問清楚。'], l: ['用看的比用講的清楚。', '簡單一句。', '對著看比較好懂。'] },
+  '提醒型': { d: ['提醒一下。', '先注意這一點。', '這點很容易漏掉。'], w: ['決定之前，先問清楚就好。', '細節先問，後面比較不會有落差。', '先確認再說，不用緊張。'], l: ['先確認再決定。', '提醒一下，細節要看清楚。', '別急著下決定。'] },
+  '同病相憐型': { d: ['這個我懂。', '卡在這裡真的很悶。', '我懂，這題很煩。'], w: ['我懂。', '真的，換誰都會煩。', '這種感覺我懂。'], l: ['我懂，懶得一家一家問。', '不用再自己查到半夜。', '這個我懂。'] },
+  '店家日常型': { d: ['平常客人也常問這個。', '這題我們常聊到。', '工作時常被問這個。'], w: ['平常客人也常這樣跟我們說。', '這種事我們常聽。', '我們每天聊的就是這些。'], l: ['平常都整理在同一個地方。', '平常都在那裡回大家。', '客人問，我們也是這樣說。'] },
+  '捧場型': { d: ['會問這題，很內行。', '問得好。', '這題問到重點。'], w: ['願意先問清楚，很細心。', '有先想到這點，很厲害。', '你想得很周到。'], l: ['問得好。', '很會問。', '看得出來你有做功課。'] },
+  '俏皮小編型': { d: ['小編舉手，這題我會。', '這題先別滑走。', '重點來了。'], w: ['小編先幫你記一筆。', '這句小編聽進去了。', '小編站你這邊。'], l: ['小編指路。', '往這邊走。', '小編帶路，跟上。'] },
+  '收尾導流型': { d: [''], dt: ['細節到官方 LINE 講比較快。', '想知道更多，官方 LINE 都在。', '你的狀況丟官方 LINE，接著聊。'], w: ['到官方 LINE 慢慢講。', '你的狀況丟官方 LINE，一起看。', '官方 LINE 都有人在。'], l: ['留言先到這。', '接下來這樣比較快。', '剩下的這邊講。'] } };
+const SERIOUS = /(?<!壁)癌|開刀|手術|生病|疾病|過世|往生|喪|告別式|靈堂|骨灰|塔位|自殺|憂鬱|流產|受傷|流血|發炎|感染|過敏|燙傷|很痛|好痛|腫|癌症|車禍|理賠|拒賠|負債|欠錢|欠債|還不出|破產|離婚|家暴|監護|外遇|被騙|詐騙|提告|被告|訴訟|糾紛|退費|賠償|客訴|投訴|繳不出|沒錢|安樂|走失/;
+const isSerious = (q, job) => SERIOUS.test(q) || /禮儀|殯葬/.test(job || '');
+const clipQ = q => { const t = q.split(/[，,？?！!。、]/)[0].trim(); return t.length > 16 ? '' : t; };
+function toneOf(packs, i, n, q, job) { return isSerious(q, job) ? '坦白型' : packs[(i + n - 1) % packs.length]; }
+function speak(x, n, pack, i) {
+  const T = TONE[pack] || TONE['坦白型'], base = x.a[n - 1], pickv = arr => { const v = arr[i % arr.length]; if (typeof v !== 'function') return v; const c = clipQ(x.q); return c ? v(c) : '這句我接。'; };
+  const hasLine = /LINE|回我一聲/.test(base);
+  if (n === 1) { const tail = T.dt && !hasLine ? pickv(T.dt) : ''; return pickv(T.d) + base + tail; }
+  if (n === 2) return base + (hasLine && /LINE/.test(pickv(T.w)) ? '' : pickv(T.w));
+  return pickv(T.l) + base;
+}
+
 const API5 = 'https://mzyxiacjpgtbmxnndldk.supabase.co/functions/v1/haixun-api5';
 async function api5(action, body = {}) {
   try {
@@ -265,6 +294,8 @@ async function viewApply(q) {
   const jobBox = el('div'), talkBox = el('div');
   const jobDesc = el('textarea', { id: 'f_job_desc', maxlength: 500, placeholder: '例：到府幫人整理衣櫃和收納，服務雙北' });
   const jobName = el('input', { id: 'f_job_name', maxlength: 30, placeholder: '例：整理收納師', autocomplete: 'off' }), jobWarn = el('div');
+  let redrawTalk = () => {};
+  const toneRank = () => { const job = BANK && BANK.jobs[pick.job], c = {}; extra.packs.forEach(k => { c[k] = 0; }); if (job) job.q.forEach((x, i) => { const a = pick.answers[i]; if (a && a.pick >= 1 && a.pick <= 3 && !isSerious(x.q, pick.job)) c[toneOf(extra.packs, i, a.pick, x.q, pick.job)]++; }); return extra.packs.map(k => [k, c[k]]).sort((a, b) => b[1] - a[1]); };
   const drawTalk = () => {
     const job = BANK && BANK.jobs[pick.job];
     if (!job) { pick.answers = []; return talkBox.replaceChildren(); }
@@ -275,6 +306,7 @@ async function viewApply(q) {
     DRAFT.__ans = null;
     let at = pick.answers.findIndex(a => !okAns(a)); if (at < 0) at = qs.length;
     let fixOne = false;
+    const tn = (i, n) => toneOf(extra.packs, i, n, qs[i].q, pick.job);
     const step = () => { if (fixOne) { fixOne = false; at = qs.length; } else at++; const k = at / qs.length * 4; if (k === Math.floor(k) && k > 0) prog('q' + k * 5); };
     const body = el('div');
     const draw = () => {
@@ -282,6 +314,9 @@ async function viewApply(q) {
         const c = [0, 0, 0, 0, 0, 0]; pick.answers.forEach(a => c[a.pick]++);
         return body.replaceChildren(...[note('ok', '全部 ' + qs.length + ' 題都選好了。'),
           el('p', { text: '你的說話方式：' + ([1, 2, 3, 4].filter(n => c[n]).map(n => STYLE_NAMES[n] + ' ' + c[n] + ' 題').join('、') || '還沒有選到回法') }),
+          extra.packs.length > 1 ? el('p', { text: '你最常點中的口氣：' + toneRank().map(r => r[0] + ' ' + r[1] + ' 題').join('、') + '。之後替你留言，會以「' + toneRank()[0][0] + '」為主，其他輪流穿插。' }) : null,
+          el('p', { style: 'font-weight:700;color:var(--navy);margin:12px 0 4px', text: '照你選的，留言會長這樣' }),
+          ...qs.map((x, i) => ({ x, i, a: pick.answers[i] })).filter(o => o.a.pick >= 1 && o.a.pick <= 4).slice(0, 3).map(o => el('div', { style: 'margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0;font-weight:700;color:var(--navy)', text: '客人問：' + o.x.q }), el('p', { style: 'margin:6px 0 0', text: '我們回：' + (o.a.pick === 4 ? o.a.own : speak(o.x, o.a.pick, tn(o.i, o.a.pick), o.i)) }))),
           c[5] ? el('p', { text: '你勾了沒有做的有 ' + c[5] + ' 題。我們之後不會幫你找這類客人，也不會替你回：' }) : null,
           c[5] ? el('div', {}, qs.map((x, i) => pick.answers[i].pick === 5 ? el('div', { class: 'trow', style: 'align-items:center;gap:8px;margin:6px 0' }, el('span', { style: 'flex:1', text: x.q }), el('button', { class: 'btn line small', type: 'button', text: '其實有做，改回來', onclick: () => { pick.answers[i] = { pick: 0, own: '' }; at = i; fixOne = true; saveDraft(); draw(); } })) : null).filter(Boolean)) : null,
           c[5] ? el('p', { class: 'hint', text: '勾錯可以改；沒改之前，這類客人不會找上門。之後想改，到官方 LINE 跟我們說。' }) : null,
@@ -295,7 +330,7 @@ async function viewApply(q) {
       const go = () => { if (!okAns(a)) return warn.replaceChildren(note('bad', a.pick === 4 ? '請寫下你會怎麼回，再按下一題' : '請先選一句')); step(); saveDraft(); draw(); };
       const doneN = pick.answers.filter(okAns).length, leftMin = Math.max(1, Math.ceil((qs.length - doneN) * 15 / 60));
       const btns = [1, 2, 3, 4, 5].map(n => {
-        const b = el('button', { class: 'opt' + (a.pick === n ? ' on' : ''), type: 'button', 'data-q': '1', 'aria-pressed': a.pick === n ? 'true' : 'false' }, n < 4 ? x.a[n - 1] : (n === 4 ? '都不像我，我自己寫' : '我沒有做這項'), n < 4 ? el('small', { text: STYLE_NAMES[n] }) : (n === 5 ? el('small', { text: '之後不幫你找這類問題，也不替你回' }) : null));
+        const b = el('button', { class: 'opt' + (a.pick === n ? ' on' : ''), type: 'button', 'data-q': '1', 'aria-pressed': a.pick === n ? 'true' : 'false' }, n < 4 ? speak(x, n, tn(at, n), at) : (n === 4 ? '都不像我，我自己寫' : '我沒有做這項'), n < 4 ? el('small', { text: '口氣：' + tn(at, n) + '｜' + STYLE_NAMES[n] }) : (n === 5 ? el('small', { text: '之後不幫你找這類問題，也不替你回' }) : null));
         b.addEventListener('click', () => { a.pick = n; if (n !== 4) { step(); saveDraft(); return draw(); } btns.forEach((o, k) => { o.classList.toggle('on', k === 3); o.setAttribute('aria-pressed', k === 3 ? 'true' : 'false'); }); own.classList.remove('hide'); own.focus(); });
         return b;
       });
@@ -304,19 +339,18 @@ async function viewApply(q) {
         at > 0 && at % 5 === 0 ? note('ok', '已完成 ' + doneN + '／' + qs.length + '，剩約 ' + leftMin + ' 分鐘。答案已自動存好，中途離開再點同一條連結會接著填。') : null,
         el('p', { class: 'hint', text: '第 ' + (at + 1) + ' 題，共 ' + qs.length + ' 題（第 ' + (Math.floor(at / 5) + 1) + ' 組，共 ' + Math.ceil(qs.length / 5) + ' 組）。選了就自動跳下一題。' }),
         el('p', { style: 'margin:10px 0 4px;font-weight:700;color:var(--navy);font-size:17px', text: '客人問：' + x.q }),
+        isSerious(x.q, pick.job) ? el('p', { class: 'hint', text: '這題比較嚴肅，固定用坦白型回，不開玩笑。' }) : null,
         ...btns, own, warn,
         el('div', { style: 'display:flex;gap:8px;margin-top:10px' },
           at > 0 ? el('button', { class: 'btn line small', type: 'button', text: '上一題', onclick: () => { at--; draw(); } }) : null,
           el('button', { class: 'btn small', type: 'button', text: at === qs.length - 1 ? '完成' : '下一題', onclick: go }))].filter(Boolean));
     };
-    const ex = qs.slice(0, 3).map((x, i) => el('div', { style: 'margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0;font-weight:700;color:var(--navy)', text: '客人問：' + x.q }), el('p', { style: 'margin:6px 0 0', text: '我們回：' + x.a[i % 3] })));
-    talkBox.replaceChildren(el('div', { class: 'card' },
-      el('b', { text: '先看看：我們會這樣替你回' }), ...ex,
-      el('p', { class: 'hint', text: '上面是三種不同的回法。下面 ' + qs.length + ' 題，就是在決定這些留言要多像你。' })),
+    talkBox.replaceChildren(
      el('div', { class: 'card' },
       el('b', { text: '你會怎麼回客人' }),
-      el('p', { class: 'hint', text: '下面 ' + qs.length + (job.gen ? ' 題是每一行都會遇到的客人問法。' : ' 題都是脆上真的有人問的話。') + '每一題我們先寫好三種回法，你選最像你會講的那一句；若不符合你的口氣，請自行輸入；你沒有做的項目，請選「我沒有做這項」。我們會照你選的，做出你這家店的說話方式。' }),
+      el('p', { class: 'hint', text: '下面 ' + qs.length + (job.gen ? ' 題是每一行都會遇到的客人問法。' : ' 題都是脆上真的有人問的話。') + '下面的回法會跟著上面選的口氣一起變。每題選最像你會講的那一句；都不像就自己寫；你沒有做的項目，請選「我沒有做這項」。我們會照你選的，做出你這家店的說話方式。' }),
       body));
+    redrawTalk = draw; drawPack();
     draw();
   };
   const drawJobs = () => {
@@ -389,7 +423,7 @@ async function viewApply(q) {
     if (SEE) return doneView({ login_code: '12345678', token: '', name: (f.shop_name.value.trim() || '預覽店') + '（預覽畫面，沒有真的送出）' });
     const body = {}; for (const k in f) body[k] = f[k].value.trim();
     body.phone = half(body.phone); body.threads = half(body.threads); body.ig = half(body.ig); body.official_line = half(body.official_line); if (igs.on) body.ig = body.threads;
-    body.tone = '口氣包：' + extra.packs.join('、');
+    body.tone = '口氣包：' + toneRank().map(r => r[0]).join('、');
     body.cannot_say = ['報價', '保證效果', '批評別家', extra.rush ? '' : '答應急件', extra.trial ? '' : '免費試用', (body.cannot_more || '').trim()].filter(Boolean).join('、');
     { const o = document.getElementById('hx_here'); if (o) o.remove(); }
     body.region = regionStr();
@@ -465,7 +499,7 @@ async function viewApply(q) {
     ['鄰居大哥型', '像住附近的人在閒聊', '滑一小時眼睛都花了吧。就在附近而已，有空過來坐坐，官方 LINE 先打聲招呼。'],
     ['自嘲老闆型', '拿自己開玩笑', '滑一小時還沒被我嚇跑，我先感動一下。想問的官方 LINE 都在。'],
     ['溫柔姐姐型', '安撫，不說教', '慢慢看沒關係，不用急著決定。想到什麼再到官方 LINE 問就好。'],
-    ['過來人型', '我以前也這樣', '我以前找店也是這樣，滑到半夜還是選不出來。後來發現直接問最快，官方 LINE 在這。'],
+    ['過來人型', '很多人都走過這段', '很多人找店都是這樣，滑到半夜還是選不出來。直接問最快，官方 LINE 在這。'],
     ['數字算帳型', '用數字講話', '滑一小時大概看了六十則，直接問三分鐘就有答案。官方 LINE 在這。'],
     ['接梗型', '接對方原話裡的梗', '朋友推薦還要自己滑一小時，這個朋友只做了一半。剩下一半官方 LINE 補給你。'],
     ['短句收尾型', '兩句話，直接引導', '辛苦了。想問的直接到官方 LINE。'],
@@ -478,14 +512,17 @@ async function viewApply(q) {
     ['收尾導流型', '自然帶去官方 LINE', '謝謝朋友，也謝謝你滑這麼久。細節官方 LINE 比較好講。']].map(x => ({ k: x[0], d: x[1], a: x[2] }));
   extra.packs = (Array.isArray(extra.packs) ? extra.packs : []).filter(k => PACKS.some(x => x.k === k)); if (!extra.packs.length) extra.packs = ['坦白型'];
   const packCard = el('div', { class: 'card' });
-  const drawPack = () => packCard.replaceChildren(
-    el('b', { text: '先選你喜歡的口氣（可以選好幾種）' }),
-    el('p', { class: 'hint', text: '同一句客人的話，每種口氣各回一次。喜歡的都點起來，我們會在你選的幾種裡輪流用，留言才不會每則都一個樣。建議選 3 到 5 種。' }),
-    el('div', { style: 'margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0', text: '客人說：朋友推薦我來看看，結果滑了一小時' })),
-    note('ok', '已選 ' + extra.packs.length + ' 種：' + extra.packs.join('、')),
-    ...PACKS.map(x => { const on = extra.packs.includes(x.k); return el('button', { type: 'button', class: 'opt' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-pack': x.k, style: 'display:block;width:100%;text-align:left;margin:8px 0', onclick: () => { if (on) { if (extra.packs.length > 1) extra.packs = extra.packs.filter(k => k !== x.k); } else extra.packs.push(x.k); saveDraft(); const y = window.scrollY; drawPack(); window.scrollTo(0, y); } },
-      el('b', { style: 'display:block', text: (on ? '✓ ' : '') + x.k + '｜' + x.d }), el('span', { style: 'display:block;margin-top:4px', text: x.a })); }),
-    el('p', { class: 'hint', text: '不管選哪幾種，對方生氣、難過、客訴，或提到健康、錢的困難時，我們一律用最老實的坦白型，不開玩笑。' }));
+  const drawPack = () => {
+    const job = BANK && BANK.jobs[pick.job], tq = job ? job.q.map((x, i) => ({ x, i })).filter(o => !isSerious(o.x.q, pick.job)) : [];
+    packCard.replaceChildren(...[
+      el('b', { text: '先選口氣（可以選好幾種）' }),
+      el('p', { class: 'hint', text: '點一下就選、再點一下取消。下面的示範和題目會馬上跟著變。選 3 到 5 種最剛好，我們會輪流用，留言才不會每則都一個樣。' }),
+      el('div', { class: 'tabs' }, PACKS.map(x => { const on = extra.packs.includes(x.k); return el('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', 'data-pack': x.k, text: x.k.replace(/型$/, ''), onclick: () => { if (on) { if (extra.packs.length > 1) extra.packs = extra.packs.filter(k => k !== x.k); } else extra.packs.push(x.k); saveDraft(); drawPack(); redrawTalk(); } }); })),
+      note('ok', '已選 ' + extra.packs.length + ' 種：' + extra.packs.join('、')),
+      tq.length ? el('p', { style: 'font-weight:700;color:var(--navy);margin:12px 0 4px', text: '同一個客人問：' + tq[0].x.q }) : null,
+      ...extra.packs.map(k => { const P = PACKS.find(x => x.k === k); return el('div', { 'data-demo': k, style: 'margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0;font-weight:700;color:var(--navy)', text: k + '｜' + P.d }), el('p', { style: 'margin:4px 0 0', text: tq.length ? speak(tq[0].x, 1, k, tq[0].i) : P.a })); }),
+      el('p', { class: 'hint', text: '對方生氣、難過、客訴，或提到健康、錢的困難時，不管你選什麼，一律用坦白型，不開玩笑。' })].filter(Boolean));
+  };
   drawPack();
   const talkEmpty = el('div', { class: 'card' }, el('p', { text: '還沒選行業，所以題目還沒出來。請按「上一步」選你的行業。' }));
   const S = [
