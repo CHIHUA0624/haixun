@@ -393,13 +393,13 @@ async function viewApply(q) {
   const stop = (t) => {
     box.replaceChildren(note('bad', t));
     const old = document.getElementById('hx_here'); if (old) old.remove();
-    const map = [['請填店名', f.shop_name], ['服務地區', regBox], ['怎麼跟你成交', regBox], ['聯絡到你的電話', f.phone], ['你的行業', jobBox], ['客人常問你的話', f.customer_phrases], ['題沒選', talkBox], ['一半以上', jobBox], ['脆的帳號', f.threads], ['IG 帳號', f.ig], ['店裡真的發生過', f.life_stories], ['最在意什麼', f.cares_about], ['才請客人加官方', document.getElementById('q_line_when')], ['一天最多留幾則', document.getElementById('q_daily_limit')], ['我知道你們是這樣做的', document.getElementById('f_agree')]];
+    const map = [['請填店名', f.shop_name], ['服務地區', regBox], ['怎麼跟你成交', regBox], ['聯絡到你的電話', f.phone], ['你的行業', jobBox], ['客人常問你的話', f.customer_phrases], ['題沒選', talkBox], ['請先選口氣', packCard], ['一半以上', jobBox], ['脆的帳號', f.threads], ['IG 帳號', f.ig], ['店裡真的發生過', f.life_stories], ['最在意什麼', f.cares_about], ['才請客人加官方', document.getElementById('q_line_when')], ['一天最多留幾則', document.getElementById('q_daily_limit')], ['我知道你們是這樣做的', document.getElementById('f_agree')]];
     const hit = map.find(m => t.includes(m[0]) && m[1]);
     if (!hit) return box.scrollIntoView({ block: 'center' });
     const tg = hit[1], here = note('bad', '這裡還沒好：' + t); here.id = 'hx_here';
     { const pn = tg.closest && tg.closest('[data-step]'); if (pn && Number(pn.dataset.step) !== cur) go(Number(pn.dataset.step), true); }
     const host = tg.id === 'f_agree' ? tg.closest('label') || tg : tg;
-    host.parentNode.insertBefore(here, tg === regBox || tg === jobBox || tg === talkBox ? host : (host.previousElementSibling && host.previousElementSibling.tagName === 'LABEL' ? host.previousElementSibling : host));
+    host.parentNode.insertBefore(here, tg === regBox || tg === jobBox || tg === talkBox || tg === packCard ? host : (host.previousElementSibling && host.previousElementSibling.tagName === 'LABEL' ? host.previousElementSibling : host));
     here.scrollIntoView({ block: 'center', behavior: 'smooth' });
     if (tg.focus && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA') && tg.type !== 'checkbox') tg.focus({ preventScroll: true });
   };
@@ -494,6 +494,8 @@ async function viewApply(q) {
   const igSame = el('input', { type: 'checkbox', id: 'f_ig_same', style: 'width:22px;height:22px;flex:none;margin:2px 10px 0 0' }); igSame.checked = igs.on;
   const igWrap = el('div', {}, field('ig', 'IG 的帳號名稱（只要名稱，不用密碼）', { ph: '例：@abc.shop', max: 60, hint: 'IG 和脆是兩個帳號，請分開填，就算名稱一樣也要填。客人想看作品時，我們從這裡挑給他。' }));
   igSame.addEventListener('change', () => { igs.on = igSame.checked; igWrap.hidden = igs.on; saveDraft(); });
+  // 開放哪幾種口氣，以海巡規則母版「三、口氣包」啟用中的為準；母版加開才在這裡加名字
+  const OPEN_PACKS = ['坦白型', '鄰居大哥型', '自嘲老闆型', '過來人型', '專業白話型', '收尾導流型'];
   const PACKS = [
     ['坦白型', '老實講，不裝懂', '會滑一小時的人，通常已經比過三家了。最容易踩的坑是只看照片、沒問細節，想問的直接丟官方 LINE。'],
     ['鄰居大哥型', '像住附近的人在閒聊', '滑一小時眼睛都花了吧。就在附近而已，有空過來坐坐，官方 LINE 先打聲招呼。'],
@@ -509,16 +511,16 @@ async function viewApply(q) {
     ['店家日常型', '講店裡的小事', '店裡的日常都放在這個帳號了，滑一小時應該快看完了。剩下的官方 LINE 聊。'],
     ['捧場型', '真心稱讚對方', '願意花一小時認真看的客人不多，謝謝你。想知道更多，官方 LINE 都在。'],
     ['俏皮小編型', '流行句型，輕鬆好玩', '滑一小時，小編的存貨都被你看光了。新的在官方 LINE。'],
-    ['收尾導流型', '自然帶去官方 LINE', '謝謝朋友，也謝謝你滑這麼久。細節官方 LINE 比較好講。']].map(x => ({ k: x[0], d: x[1], a: x[2] }));
-  extra.packs = (Array.isArray(extra.packs) ? extra.packs : []).filter(k => PACKS.some(x => x.k === k)); if (!extra.packs.length) extra.packs = ['坦白型'];
+    ['收尾導流型', '自然帶去官方 LINE', '謝謝朋友，也謝謝你滑這麼久。細節官方 LINE 比較好講。']].map(x => ({ k: x[0], d: x[1], a: x[2] })).filter(x => OPEN_PACKS.includes(x.k));
+  extra.packs = (Array.isArray(extra.packs) ? extra.packs : []).filter(k => PACKS.some(x => x.k === k)).slice(0, 5); if (!extra.packs.length) extra.packs = ['坦白型'];
   const packCard = el('div', { class: 'card' });
-  const drawPack = () => {
+  const drawPack = (full) => {
     const job = BANK && BANK.jobs[pick.job], tq = job ? job.q.map((x, i) => ({ x, i })).filter(o => !isSerious(o.x.q, pick.job)) : [];
     packCard.replaceChildren(...[
-      el('b', { text: '先選口氣（可以選好幾種）' }),
-      el('p', { class: 'hint', text: '點一下就選、再點一下取消。下面的示範和題目會馬上跟著變。選 3 到 5 種最剛好，我們會輪流用，留言才不會每則都一個樣。' }),
-      el('div', { class: 'tabs' }, PACKS.map(x => { const on = extra.packs.includes(x.k); return el('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', 'data-pack': x.k, text: x.k.replace(/型$/, ''), onclick: () => { if (on) { if (extra.packs.length > 1) extra.packs = extra.packs.filter(k => k !== x.k); } else extra.packs.push(x.k); saveDraft(); drawPack(); redrawTalk(); } }); })),
-      note('ok', '已選 ' + extra.packs.length + ' 種：' + extra.packs.join('、')),
+      el('b', { text: '先選口氣（選 3 到 5 種）' }),
+      el('p', { class: 'hint', text: '點一下就選、再點一下取消。下面的示範和題目會馬上跟著變。之後替你留言，就在你選的這幾種裡輪流，你最常點中的那種當主要口氣。' }),
+      el('div', { class: 'tabs' }, PACKS.map(x => { const on = extra.packs.includes(x.k); return el('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', 'data-pack': x.k, text: x.k.replace(/型$/, ''), onclick: () => { let full = false; if (on) { if (extra.packs.length > 1) extra.packs = extra.packs.filter(k => k !== x.k); } else if (extra.packs.length >= 5) full = true; else extra.packs.push(x.k); saveDraft(); drawPack(full); if (!full) redrawTalk(); } }); })),
+      full ? note('bad', '最多 5 種。想換的話，先點掉一種再選。') : note(extra.packs.length < 3 ? 'bad' : 'ok', '已選 ' + extra.packs.length + ' 種：' + extra.packs.join('、') + (extra.packs.length < 3 ? '（還要再選 ' + (3 - extra.packs.length) + ' 種）' : '')),
       tq.length ? el('p', { style: 'font-weight:700;color:var(--navy);margin:12px 0 4px', text: '同一個客人問：' + tq[0].x.q }) : null,
       ...extra.packs.map(k => { const P = PACKS.find(x => x.k === k); return el('div', { 'data-demo': k, style: 'margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0;font-weight:700;color:var(--navy)', text: k + '｜' + P.d }), el('p', { style: 'margin:4px 0 0', text: tq.length ? speak(tq[0].x, 1, k, tq[0].i) : P.a })); }),
       el('p', { class: 'hint', text: '對方生氣、難過、客訴，或提到健康、錢的困難時，不管你選什麼，一律用坦白型，不開玩笑。' })].filter(Boolean));
@@ -550,7 +552,7 @@ async function viewApply(q) {
   const checks = [
     () => !f.shop_name.value.trim() ? '請填店名' : (!reg.all && !reg.cities.length) ? '請選服務地區；全台都接的話，點「全台都接」' : !reg.modes.length ? '請選客人怎麼跟你成交：到店、到府或線上' : !/^[0-9+\-() ]{8,20}$/.test(half(f.phone.value.trim())) ? '請填可以聯絡到你的電話' : '',
     () => pick.job ? '' : INV ? '請選你的行業；清單沒有的話，點「沒有我的職業」輸入職業，馬上可以往下填' : (jobDesc.value.trim().length >= 4 ? '' : '請選你的行業；找不到的話，點「沒有我的職業」寫一句你在做什麼'),
-    () => { if (!pick.job) return ''; const left = pick.answers.filter(a => !okA(a)).length; return left ? '「你會怎麼回客人」還有 ' + left + ' 題沒選，每題選一句最像你的' : ''; },
+    () => { if (!pick.job) return ''; if (extra.packs.length < 3) return '請先選口氣，至少 3 種'; const left = pick.answers.filter(a => !okA(a)).length; return left ? '「你會怎麼回客人」還有 ' + left + ' 題沒選，每題選一句最像你的' : ''; },
     () => { const hd = v => half(v.trim()).replace(/^https?:\/\/(www\.)?(threads\.(net|com)|instagram\.com)\//i, '').replace(/[\/?].*$/, '').replace(/^@+/, '').trim(), okH = v => /^[A-Za-z0-9._]{1,30}$/.test(hd(v)); return !okH(f.threads.value) ? '請填脆的帳號：是英文、數字那一串，不是顯示的名字。例如 @abc.shop，貼個人頁面的網址也可以' : !okH(f.ig.value) ? '請填 IG 帳號：是英文、數字那一串，例如 @abc.shop，貼個人頁面的網址也可以' : ''; },
     () => ''];
   var cur = Math.min(S.length - 1, Math.max(0, Number(DRAFT.__step) || 0));
