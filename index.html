@@ -214,6 +214,7 @@ async function loadBank() {
 }
 const STYLE_NAMES = ['', '專業直說', '先接住情緒', '輕鬆帶去官方 LINE', '我自己寫', '我沒有做這項'];
 const NOT_OFFERED = '（我沒有做這項）';
+const RUSH = ['當天', '隔天', '3 天內', '一週內', '看狀況，到官方 LINE 問'];
 const WAYS = ['一律用你品牌自己的身分說話，不假裝路人推薦你。', '不買帳號、不養假帳號、不買讚。', '每則留言抓對方講的內容來回，不貼一樣的話。', '有人問是不是機器人，我們會老實說有用工具幫忙。', '不確定你做不做得到的事，我們不會替你答應。', '同一則貼文，同行業只會有一家去留言：先看地區對不對得上，對不上就輪流。'];
 const CITIES = ['台北市', '新北市', '基隆市', '桃園市', '新竹市', '新竹縣', '苗栗縣', '台中市', '彰化縣', '南投縣', '雲林縣', '嘉義市', '嘉義縣', '台南市', '高雄市', '屏東縣', '宜蘭縣', '花蓮縣', '台東縣', '澎湖縣', '金門縣', '連江縣'];
 async function viewApply(q) {
@@ -232,8 +233,8 @@ async function viewApply(q) {
     prog('gate');
     show(el('h1', { text: '開始之前，先讓你知道兩件事' }),
       el('p', { text: '歡迎，' + (INV.shop_name || '') + '。看完覺得可以，再開始填，大約 8 到 12 分鐘。' }),
-      el('div', { class: 'card dark' }, el('b', { style: 'color:var(--gold)', text: '一、開通需要你的脆帳號登入' }),
-        el('p', { text: '我們是用你的帳號替你留言，所以需要登入你的脆帳號。密碼不用填在這份表單裡，填完之後我們會另外帶你做。' }),
+      el('div', { class: 'card dark' }, el('b', { style: 'color:var(--gold)', text: '一、開通需要你的脆和 IG 帳號登入' }),
+        el('p', { text: '我們是用你的帳號替你留言，所以需要登入你的脆和 IG 帳號。密碼不用填在這份表單裡。填完之後你選一個時間，時間到了再用官方 LINE 傳給我們，登入好就請你把訊息收回。' }),
         el('p', { text: '帳號只用來替你留言，不會拿去做留言以外的事。' }),
         el('p', { text: '你隨時可以改密碼，改了之後我們就無法再登入，要繼續得重新請你登入。' })),
       el('div', { class: 'card' }, el('b', { text: '二、我們會這樣替你說話' }),
@@ -263,10 +264,10 @@ async function viewApply(q) {
     if (js.ok && js.job) { JOB = js.job; if (JOB.status === 'pending' && !QUICK) { prog('wait'); return waitPage(JOB); } }
   }
   const DKEY = INV ? 'hx_draft_' + INV.token : '';
-  const saveDraft = () => { if (!DKEY) return; const d = {}; for (const k in f) d[k] = f[k].value; d.__reg = reg; d.__igsame = igs.on; d.__step = typeof cur === 'number' ? cur : 0; d.__gen = pick.gen || ''; d.__job = pick.job; d.__cat = pick.cat; d.__ans = pick.answers; d.__extra = { line_when: extra.line_when, daily_limit: extra.daily_limit, rush: !!extra.rush, trial: !!extra.trial, packs: extra.packs || [] }; store.set(DKEY, JSON.stringify(d)); };
+  const saveDraft = () => { if (!DKEY) return; const d = {}; for (const k in f) d[k] = f[k].value; d.__reg = reg; d.__igsame = igs.on; d.__step = typeof cur === 'number' ? cur : 0; d.__gen = pick.gen || ''; d.__job = pick.job; d.__cat = pick.cat; d.__ans = pick.answers; d.__extra = { rush_speed: extra.rush_speed, daily_limit: extra.daily_limit, rush: !!extra.rush, trial: !!extra.trial, packs: extra.packs || [] }; store.set(DKEY, JSON.stringify(d)); };
   let DRAFT = {}; if (DKEY) { try { DRAFT = JSON.parse(store.get(DKEY) || '{}') || {}; } catch { DRAFT = {}; } }
   const f = {};
-  const extra = { line_when: (DRAFT.__extra && DRAFT.__extra.line_when) || '', daily_limit: (DRAFT.__extra && DRAFT.__extra.daily_limit) || 0, agreed: false, rush: !!(DRAFT.__extra && DRAFT.__extra.rush), trial: !!(DRAFT.__extra && DRAFT.__extra.trial), packs: (DRAFT.__extra && DRAFT.__extra.packs) || [] };
+  const extra = { rush_speed: (DRAFT.__extra && DRAFT.__extra.rush_speed) || '', daily_limit: (DRAFT.__extra && DRAFT.__extra.daily_limit) || 0, agreed: false, rush: !!(DRAFT.__extra && DRAFT.__extra.rush), trial: !!(DRAFT.__extra && DRAFT.__extra.trial), packs: (DRAFT.__extra && DRAFT.__extra.packs) || [] };
   const pick = { cat: '', job: '', none: false, answers: [], gen: '' };
   const igs = { on: false };
   const reg = { all: !!(DRAFT.__reg && DRAFT.__reg.all), cities: (DRAFT.__reg && DRAFT.__reg.cities) || [], modes: (DRAFT.__reg && DRAFT.__reg.modes) || [] };
@@ -380,11 +381,9 @@ async function viewApply(q) {
   agree.addEventListener('change', () => { extra.agreed = agree.checked; });
   const caresRow = el('div', { class: 'tabs' }, ['品質顧好', '價格實在', '服務態度', '說清楚不唬人', '做得快'].map(t => el('button', { type: 'button', text: t, onclick: () => { f.cares_about.value = t; } })));
   const extraCard = el('div', { class: 'card' },
-    el('b', { text: '最後四題，讓留言更像真人' }),
+    el('b', { text: '最後三題，讓留言更像真人' }),
     field('life_stories', '說 2、3 件你店裡真的發生過的事', { area: true, max: 1000, ph: '例：有客人睡了十年的床墊捨不得換，來試躺十分鐘就睡著了', hint: '我們會拿這些當生活貼文的材料，不會每篇都在賣東西。' }),
     field('cares_about', '你做這一行最在意什麼', { max: 300, ph: '可以點下面的，也可以自己寫' }), caresRow,
-    el('label', { text: '什麼情況才請客人加你的官方 LINE' }), chips('line_when', [{ v: '對方問價錢', t: '對方問價錢' }, { v: '對方想預約', t: '對方想預約' }, { v: '對方主動問怎麼找你', t: '對方主動問怎麼找你' }]),
-    el('p', { class: 'hint', text: '其他時候我們只順著對方的話聊，不會硬推。' }),
     el('label', { text: '一天最多幫你留幾則' }), chips('daily_limit', [{ v: 5, t: '5 則' }, { v: 10, t: '10 則' }, { v: 20, t: '20 則' }]),
     el('p', { style: 'margin:16px 0 6px;font-weight:700;color:var(--navy)', text: '最後確認' }),
     el('details', { style: 'margin:0 0 10px' }, el('summary', { style: 'cursor:pointer;color:var(--navy);padding:6px 0', text: '再看一次我們的做法（第一頁看過的那幾條）' }), el('ul', { style: 'margin:6px 0 0 20px;padding:0;line-height:1.7' }, WAYS.map(t => el('li', { text: t })))),
@@ -393,7 +392,7 @@ async function viewApply(q) {
   const stop = (t) => {
     box.replaceChildren(note('bad', t));
     const old = document.getElementById('hx_here'); if (old) old.remove();
-    const map = [['請填店名', f.shop_name], ['服務地區', regBox], ['怎麼跟你成交', regBox], ['聯絡到你的電話', f.phone], ['你的行業', jobBox], ['客人常問你的話', f.customer_phrases], ['題沒選', talkBox], ['請先選口氣', packCard], ['一半以上', jobBox], ['脆的帳號', f.threads], ['IG 帳號', f.ig], ['店裡真的發生過', f.life_stories], ['最在意什麼', f.cares_about], ['才請客人加官方', document.getElementById('q_line_when')], ['一天最多留幾則', document.getElementById('q_daily_limit')], ['我知道你們是這樣做的', document.getElementById('f_agree')]];
+    const map = [['請填店名', f.shop_name], ['服務地區', regBox], ['怎麼跟你成交', regBox], ['聯絡到你的電話', f.phone], ['你的行業', jobBox], ['客人常問你的話', f.customer_phrases], ['題沒選', talkBox], ['請先選口氣', packCard], ['一半以上', jobBox], ['脆的帳號', f.threads], ['IG 帳號', f.ig], ['店裡真的發生過', f.life_stories], ['最在意什麼', f.cares_about], ['急件最快多久', document.getElementById('q_rush_speed')], ['一天最多留幾則', document.getElementById('q_daily_limit')], ['我知道你們是這樣做的', document.getElementById('f_agree')]];
     const hit = map.find(m => t.includes(m[0]) && m[1]);
     if (!hit) return box.scrollIntoView({ block: 'center' });
     const tg = hit[1], here = note('bad', '這裡還沒好：' + t); here.id = 'hx_here';
@@ -405,22 +404,23 @@ async function viewApply(q) {
   };
   const half = v => (v || '').replace(/[０-９＠＋－．＿]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
   const doneView = (r) => {
-      const code = r.login_code, pretty = code.slice(0, 4) + ' ' + code.slice(4), cbox = el('div');
+      const code = r.login_code, pretty = code.slice(0, 3) + ' ' + code.slice(3), cbox = el('div');
       if (!SEE) { store.set('hx_key', r.token); ME = null; }
       show(el('h1', { text: '填完了，這是你的登入碼' }),
         el('div', { class: 'card dark', style: 'text-align:center' }, el('p', { text: r.name }), el('div', { class: 'code', style: 'font-size:40px;color:var(--gold)', text: pretty }), el('p', { style: 'margin-top:8px', text: '請截圖存起來' })),
         el('button', { class: 'btn block', type: 'button', text: '複製登入碼', onclick: async () => { try { await navigator.clipboard.writeText(code); cbox.replaceChildren(note('ok', '已複製')); } catch { cbox.replaceChildren(note('ok', '請直接抄下來：' + pretty)); } } }), cbox,
         el('h2', { text: '接下來' }),
         el('div', { class: 'steps' },
-          el('div', { class: 'card' }, el('b', { text: '加入官方 LINE「海巡系統總頁面」' }), el('p', { text: '之後都從這個官方 LINE 的選單進來。' }), el('a', { class: 'btn small', href: LINE_URL, text: '加入官方 LINE' })),
-          el('div', { class: 'card' }, el('b', { text: '在聊天室把這 8 個數字傳給官方 LINE' }), el('p', { text: '傳了就綁定好，之後有事我們會在 LINE 通知你。要看成效，點官方 LINE 下面的選單，輸入同一組數字。' })),
-          el('div', { class: 'card' }, el('b', { text: '等我們通知你開始' }), el('p', { text: '我們設定好之後會在官方 LINE 通知你，之後每天都能看戰報。' }))),
+          el('div', { class: 'card' }, el('b', { text: '加入官方 LINE「海巡系統總頁面」' }), el('p', { text: '之後都從這個官方 LINE 的選單進來。' }), el('a', { class: 'btn small', href: LINE_URL, target: '_blank', rel: 'noopener', text: '加入官方 LINE' })),
+          el('div', { class: 'card' }, el('b', { text: '在聊天室把這 7 個數字傳給官方 LINE' }), el('p', { text: '傳了就綁定好，之後有事我們會在 LINE 通知你。要看成效，點官方 LINE 下面的選單，輸入同一組數字。' })),
+          el('div', { class: 'card' }, el('b', { text: '選一個時間，讓我們登入你的帳號' }), el('p', { text: '在下面選，大約 20 分鐘。' }))),
+        bookCard(SEE ? '' : r.token, SEE),
         el('a', { class: 'btn line block', href: '#report', text: '現在就進去看我的店' }));
       window.scrollTo(0, 0);
   };
   btn.addEventListener('click', async () => {
     box.replaceChildren();
-    if (SEE) return doneView({ login_code: '12345678', token: '', name: (f.shop_name.value.trim() || '預覽店') + '（預覽畫面，沒有真的送出）' });
+    if (SEE) return doneView({ login_code: '1234567', token: '', name: (f.shop_name.value.trim() || '預覽店') + '（預覽畫面，沒有真的送出）' });
     const body = {}; for (const k in f) body[k] = f[k].value.trim();
     body.phone = half(body.phone); body.threads = half(body.threads); body.ig = half(body.ig); body.official_line = half(body.official_line); if (igs.on) body.ig = body.threads;
     body.tone = '口氣包：' + toneRank().map(r => r[0]).join('、');
@@ -440,11 +440,11 @@ async function viewApply(q) {
     const th = handle(body.threads), ig = handle(body.ig);
     if (!/^[A-Za-z0-9._]{1,30}$/.test(th)) return stop('請填脆的帳號：是英文、數字那一串，不是顯示的名字。例如 @abc.shop，貼個人頁面的網址也可以');
     if (!/^[A-Za-z0-9._]{1,30}$/.test(ig)) return stop('請填 IG 帳號：是英文、數字那一串，例如 @abc.shop，貼個人頁面的網址也可以');
+    if (extra.rush && !extra.rush_speed) return stop('有勾可以接急件，請選急件最快多久');
     if (INV) {
       if (!pick.job) return stop('請選你的行業；清單沒有的話，點「沒有我的職業」輸入職業，馬上可以往下填');
       if ((body.life_stories || '').length < 6) return stop('最後一步：請寫 2、3 件店裡真的發生過的事，短短幾句就好');
       if ((body.cares_about || '').length < 2) return stop('最後一步：請選或寫你最在意什麼');
-      if (!extra.line_when) return stop('最後一步：請選什麼情況才請客人加官方 LINE');
       if (!extra.daily_limit) return stop('最後一步：請選一天最多留幾則');
       if (!extra.agreed) return stop('最後一步：請勾「我知道你們是這樣做的」');
       const jobI = pick.job ? BANK.jobs[pick.job] : null;
@@ -456,7 +456,8 @@ async function viewApply(q) {
         reply_style: { picks: picksI }, patrol_keywords: jobI ? jobI.kw : '', carousel_ideas: jobI ? jobI.car : [] });
       btn.disabled = false; btn.textContent = '送出，拿我的登入碼';
       if (!r.ok) return stop(r.error || '送出失敗，請再試一次');
-      await api4('extra2', { token: r.token, life_stories: body.life_stories, cares_about: body.cares_about, line_when: extra.line_when, daily_limit: extra.daily_limit, agreed: true, not_offered: notOffered });
+      await api4('extra2', { token: r.token, life_stories: body.life_stories, cares_about: body.cares_about, daily_limit: extra.daily_limit, agreed: true, not_offered: notOffered });
+      if (extra.rush && extra.rush_speed) await api5('rush_speed', { token: r.token, rush_speed: extra.rush_speed });
       store.del(DKEY);
       doneView(r);
       return;
@@ -482,13 +483,16 @@ async function viewApply(q) {
       el('div', { class: 'steps' },
         el('div', { class: 'card' }, el('b', { text: '我們審核' }), el('p', { text: '通常 1 到 2 個工作天，通過後用官方 LINE 通知你。' })),
         el('div', { class: 'card' }, el('b', { text: '讓我們能用你的脆帳號留言' }), el('p', { text: '目前需要你的脆帳號登入，我們才能用你的帳號留言。怎麼做，我們會一步一步帶你。' })),
-        el('div', { class: 'card' }, el('b', { text: '拿到登入碼，開始看戰報' }), el('p', { text: '我們會給你 8 個數字的登入碼，回到這個頁面輸入就能看每天的成果。' }))),
+        el('div', { class: 'card' }, el('b', { text: '拿到登入碼，開始看戰報' }), el('p', { text: '我們會給你 7 個數字的登入碼，回到這個頁面輸入就能看每天的成果。' }))),
       el('a', { class: 'btn', href: LINE_URL, text: '加入官方 LINE 等通知' }));
     window.scrollTo(0, 0);
   });
   field('cannot_say', '', { max: 1500 });
-  const tick = (key, label, off) => { const c = el('input', { type: 'checkbox', id: 'f_' + key, style: 'width:22px;height:22px;flex:none;margin:2px 10px 0 0' }); c.checked = !!extra[key]; c.addEventListener('change', () => { extra[key] = c.checked; saveDraft(); });
+  const tick = (key, label, off) => { const c = el('input', { type: 'checkbox', id: 'f_' + key, style: 'width:22px;height:22px;flex:none;margin:2px 10px 0 0' }); c.checked = !!extra[key]; c.addEventListener('change', () => { extra[key] = c.checked; if (key === 'rush') rushBox.hidden = !c.checked; saveDraft(); });
     return el('label', { for: 'f_' + key, style: 'display:flex;align-items:flex-start;font-weight:400;margin:10px 0' }, c, el('span', {}, el('b', { text: label }), el('span', { class: 'hint', style: 'display:block;margin:0', text: off }))); };
+  const rushBox = el('div', { style: 'margin:0 0 6px 32px' }, el('p', { style: 'margin:0;font-weight:700;color:var(--navy)', text: '急件最快多久可以' }), chips('rush_speed', RUSH.map(t => ({ v: t, t }))),
+    el('p', { class: 'hint', text: '留言只會說「有接急件，最快大概多久」，後面一定加「實際時間到官方 LINE 確認」，不會替你答應日期。' }));
+  rushBox.hidden = !extra.rush;
   const phrasesF = field('customer_phrases', '客人常問你的話', { area: true, ph: '例：眉毛好難畫、想做霧眉會痛嗎、多久要補色', max: 1000, hint: '清單沒有你的行業時請寫 3 句；有選行業的可以不填。' });
   field('tone', '', { max: 300 });
   const igSame = el('input', { type: 'checkbox', id: 'f_ig_same', style: 'width:22px;height:22px;flex:none;margin:2px 10px 0 0' }); igSame.checked = igs.on;
@@ -534,16 +538,16 @@ async function viewApply(q) {
     ['你做哪一行', [el('div', { class: 'card' }, jobBox)]],
     ['你會怎麼回客人', [packCard, talkBox, talkEmpty]],
     ['你的帳號', [el('div', { class: 'card' },
-      field('threads', '脆的帳號名稱（只要名稱，不用密碼）', { ph: '例：@abc.shop', max: 60, hint: '先讓我們認識你的帳號。密碼不在這裡填，之後會另外帶你做。貼個人頁面的網址也可以。' }),
+      field('threads', '脆的帳號名稱（只要名稱，不用密碼）', { ph: '例：@abc.shop', max: 60, hint: '先讓我們認識你的帳號。密碼不在這裡填，填完後會請你約一個時間再處理。貼個人頁面的網址也可以。' }),
       igWrap,
       field('official_line', '你的官方 LINE', { ph: '例：@abc1234', max: 80, hint: '留言會把客人帶到這裡。' })),
      el('div', { class: 'card' },
       el('b', { text: '我們絕對不會替你說的事' }),
       el('ul', { style: 'margin:8px 0 4px 20px;padding:0;line-height:1.8' }, ['報價（客人問價錢，一律請他到你的官方 LINE 問）', '保證效果', '批評別家'].map(t => el('li', { text: t }))),
       el('p', { class: 'hint', text: '下面兩件事，我們預設也不會替你說。你有提供的話請打勾，我們才會講。' }),
-      tick('rush', '我可以接急件', '沒勾：我們不會替你答應急件'), tick('trial', '我有提供免費試用或試用包', '沒勾：我們不會說有試用'),
+      tick('rush', '我可以接急件', '沒勾：我們不會替你答應急件'), rushBox, tick('trial', '我有提供免費試用或試用包', '沒勾：我們不會說有試用'),
       field('cannot_more', '還有其他不要替你說的事（可以不填）', { max: 300, ph: '例：不要提到分期' }))]],
-    [INV ? '最後四題，然後送出' : '最後確認，然後送出', [INV ? extraCard : el('div', { class: 'card' }, phrasesF),
+    [INV ? '最後三題，然後送出' : '最後確認，然後送出', [INV ? extraCard : el('div', { class: 'card' }, phrasesF),
       el('div', { class: 'card' }, field('ref_code', '推薦碼（沒有可以不填）', { max: 12, value: ((INV && INV.ref_code) || q.ref || '').toUpperCase() })),
       box, btn, el('p', { class: 'hint', text: INV ? '送出後馬上出現你的登入碼。' : '送出後不會馬上開始留言，要等我們審核通過。' })]]];
   const pane = S.map((x, i) => { const d = el('div', {}, ...x[1]); d.dataset.step = i; d.hidden = true; return d; });
@@ -553,7 +557,7 @@ async function viewApply(q) {
     () => !f.shop_name.value.trim() ? '請填店名' : (!reg.all && !reg.cities.length) ? '請選服務地區；全台都接的話，點「全台都接」' : !reg.modes.length ? '請選客人怎麼跟你成交：到店、到府或線上' : !/^[0-9+\-() ]{8,20}$/.test(half(f.phone.value.trim())) ? '請填可以聯絡到你的電話' : '',
     () => pick.job ? '' : INV ? '請選你的行業；清單沒有的話，點「沒有我的職業」輸入職業，馬上可以往下填' : (jobDesc.value.trim().length >= 4 ? '' : '請選你的行業；找不到的話，點「沒有我的職業」寫一句你在做什麼'),
     () => { if (!pick.job) return ''; if (extra.packs.length < 3) return '請先選口氣，至少 3 種'; const left = pick.answers.filter(a => !okA(a)).length; return left ? '「你會怎麼回客人」還有 ' + left + ' 題沒選，每題選一句最像你的' : ''; },
-    () => { const hd = v => half(v.trim()).replace(/^https?:\/\/(www\.)?(threads\.(net|com)|instagram\.com)\//i, '').replace(/[\/?].*$/, '').replace(/^@+/, '').trim(), okH = v => /^[A-Za-z0-9._]{1,30}$/.test(hd(v)); return !okH(f.threads.value) ? '請填脆的帳號：是英文、數字那一串，不是顯示的名字。例如 @abc.shop，貼個人頁面的網址也可以' : !okH(f.ig.value) ? '請填 IG 帳號：是英文、數字那一串，例如 @abc.shop，貼個人頁面的網址也可以' : ''; },
+    () => { const hd = v => half(v.trim()).replace(/^https?:\/\/(www\.)?(threads\.(net|com)|instagram\.com)\//i, '').replace(/[\/?].*$/, '').replace(/^@+/, '').trim(), okH = v => /^[A-Za-z0-9._]{1,30}$/.test(hd(v)); return !okH(f.threads.value) ? '請填脆的帳號：是英文、數字那一串，不是顯示的名字。例如 @abc.shop，貼個人頁面的網址也可以' : !okH(f.ig.value) ? '請填 IG 帳號：是英文、數字那一串，例如 @abc.shop，貼個人頁面的網址也可以' : extra.rush && !extra.rush_speed ? '有勾可以接急件，請選急件最快多久' : ''; },
     () => ''];
   var cur = Math.min(S.length - 1, Math.max(0, Number(DRAFT.__step) || 0));
   function go(n, quiet) {
@@ -607,14 +611,14 @@ async function loadMe() {
   ME = r; return ME;
 }
 function needKey() {
-  const inp = el('input', { id: 'lc', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 9, placeholder: '8 個數字', class: 'code', style: 'text-align:center' });
+  const inp = el('input', { id: 'lc', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 9, placeholder: '7 個數字', class: 'code', style: 'text-align:center' });
   const box = el('div');
   const go = el('button', { class: 'btn block', type: 'button', text: '進入我的店' });
   const run = async () => {
     const code = inp.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '');
-    if (code.length !== 8) return box.replaceChildren(note('bad', '登入碼是 8 個數字，請再看一次我們傳給你的訊息'));
+    if (code.length !== 7) return box.replaceChildren(note('bad', '登入碼是 7 個數字，請再看一次我們傳給你的訊息'));
     go.disabled = true; go.textContent = '登入中…';
-    const r = await api2('login', { code });
+    const r = await api5('login', { code });
     go.disabled = false; go.textContent = '進入我的店';
     if (!r.ok) return box.replaceChildren(note('bad', r.error));
     store.set('hx_key', r.token); ME = null; render();
@@ -653,12 +657,13 @@ function pauseBox() {
     el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, b, el('a', { class: 'btn line', href: LINE_URL, text: '到 LINE 找我們' })), box);
 }
 function viewReport() {
-  const lights = el('div');
-  if (ME.shop.status === 'trial' || ME.shop.status === 'pending') loadChain().then(x => { const n = setupLights(x && x.setup); if (n) lights.replaceChildren(n); });
+  const lights = el('div'), starting = ME.shop.status === 'trial' || ME.shop.status === 'pending', book = starting ? bookCard(store.get('hx_key'), false) : null;
+  let logged = false; const drawLights = () => loadChain().then(x => { const n = setupLights(((x && x.setup) || []).map(k => k.name === '在脆按同意授權' ? { name: k.name, done: k.done || logged } : k)); if (n) lights.replaceChildren(n); });
+  if (starting) { book.addEventListener('logged', () => { logged = true; drawLights(); }); drawLights(); }
   const yd = new Date(Date.now() + 8 * 3600000 - 86400000).toISOString().slice(0, 10);
   const yrow = (ME.days || []).find(d => String(d.day).slice(0, 10) === yd) || { found: 0, sent: 0, replied: 0, line_added: 0 };
   const tHas = ME.today && (ME.today.found || ME.today.sent || ME.today.replied || ME.today.line_added);
-  show(shopHead(), lights, el('h2', { text: tHas ? '今天' : '昨天（' + Number(yd.slice(5, 7)) + '/' + Number(yd.slice(8, 10)) + '）' }), statGrid(tHas ? ME.today : yrow),
+  show(shopHead(), book, lights, el('h2', { text: tHas ? '今天' : '昨天（' + Number(yd.slice(5, 7)) + '/' + Number(yd.slice(8, 10)) + '）' }), statGrid(tHas ? ME.today : yrow),
     el('p', { class: 'hint', text: '數字每天晚上 11 點多更新一次，所以白天看到的是昨天的成果。' }),
     !ME.updated_at ? note('ok', '數字每天更新一次。剛開通的前一兩天還不會有資料。') : null,
     el('h2', { text: '需要我們' }), pauseBox());
@@ -697,10 +702,53 @@ async function loadChain() {
   if (ME) ME.chain2 = x.ok ? x : { error: x.error };
   return ME ? ME.chain2 : x;
 }
+// ---------- 帳號登入預約 ----------
+const WK = ['日', '一', '二', '三', '四', '五', '六'];
+const dayText = d => { const x = new Date(d + 'T00:00:00Z'); return (x.getUTCMonth() + 1) + '/' + x.getUTCDate() + '（' + WK[x.getUTCDay()] + '）'; };
+const twOf = t => new Date(new Date(t).getTime() + 8 * 3600000).toISOString();
+const slotText = t => { const s = twOf(t); return dayText(s.slice(0, 10)) + ' ' + s.slice(11, 16); };
+function fakeDays() { const a = []; for (let i = 1; i <= 14; i++) { const d = new Date(Date.now() + 8 * 3600000 + i * 86400000), w = d.getUTCDay(); if (w === 2 || w === 4) a.push({ day: d.toISOString().slice(0, 10), times: ['19:00', '19:20', '19:40', '20:00', '20:20', '20:40'] }); } return a; }
+function bookCard(token, see) {
+  const card = el('div', { class: 'card', id: 'hx_book' }), msg = el('div');
+  let D = null, day = '', edit = false;
+  const prep = () => el('div', { style: 'margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--cream)' },
+    el('b', { text: '時間到之前，請先準備好' }),
+    el('ul', { style: 'margin:6px 0 0 20px;padding:0;line-height:1.75' }, ['IG 和脆的帳號、密碼。先自己登入一次，確定能用。', '手機放身邊，可能會收到驗證碼。'].map(t => el('li', { text: t }))),
+    el('b', { style: 'display:block;margin-top:10px', text: '時間到了這樣做' }),
+    el('ul', { style: 'margin:6px 0 0 20px;padding:0;line-height:1.75' }, ['在官方 LINE 傳帳號和密碼給我們。', '收到驗證碼，也馬上傳過來。', '我們回「登入好了」之後，長按剛剛那幾則訊息，按「收回」。'].map(t => el('li', { text: t }))),
+    el('p', { style: 'margin:10px 0 0;font-weight:700;color:var(--bad)', text: '請不要提早傳密碼，時間到了再傳。' }));
+  const pickTime = async (t, btn) => {
+    btn.disabled = true; msg.replaceChildren();
+    if (see) { D.mine = { at: day + 'T' + t + ':00+08:00', status: 'booked' }; edit = false; return draw(); }
+    const r = await api5('booking_set', { token, day, time: t });
+    if (r.days) D.days = r.days;
+    if (!r.ok) { draw(); return msg.replaceChildren(note('bad', r.error || '沒有約成功，請再試一次')); }
+    D.mine = r.mine; edit = false; draw();
+  };
+  const draw = () => {
+    const m = D.mine, booked = m && m.status === 'booked';
+    if (m && m.status === 'done') return card.replaceChildren(el('b', { text: '帳號登入' }), note('ok', '你的帳號已經登入好了。還沒收回密碼的話，請到官方 LINE 長按那幾則訊息，按「收回」。'));
+    if (booked && !edit) return card.replaceChildren(el('b', { text: '你約好的時間' }), el('p', { style: 'font-size:24px;font-weight:900;color:var(--navy);margin:6px 0', text: slotText(m.at) }), prep(),
+      el('button', { class: 'btn line small', type: 'button', style: 'margin-top:12px', text: '我要改時間', onclick: () => { edit = true; msg.replaceChildren(); draw(); } }), msg);
+    const days = D.days || []; if (!days.some(d => d.day === day)) day = days.length ? days[0].day : '';
+    const cur = days.find(d => d.day === day);
+    card.replaceChildren(...[el('b', { text: booked ? '改成哪個時間' : '選一個時間，讓我們登入你的帳號' }),
+      m && m.status === 'missed' ? note('bad', '上次的時間沒有聯絡到你，請重新選一個。') : null,
+      el('p', { class: 'hint', text: '選你人會在手機旁邊的時間，大約 20 分鐘。之後可以自己改。' }),
+      days.length ? el('div', { class: 'tabs', style: 'margin-top:10px' }, days.map(d => el('button', { type: 'button', class: d.day === day ? 'on' : '', 'aria-pressed': d.day === day ? 'true' : 'false', 'data-day': d.day, text: dayText(d.day), onclick: () => { day = d.day; draw(); } }))) : note('bad', '目前沒有空的時間，請到官方 LINE 跟我們說。'),
+      cur ? el('p', { style: 'margin:0 0 6px;font-weight:700;color:var(--navy)', text: '晚上幾點' }) : null,
+      cur ? el('div', { class: 'tabs' }, cur.times.map(t => el('button', { type: 'button', 'data-time': t, text: t, onclick: e => pickTime(t, e.target) }))) : null,
+      booked ? el('button', { class: 'btn line small', type: 'button', text: '不改了，維持 ' + slotText(m.at), onclick: () => { edit = false; draw(); } }) : null, msg].filter(Boolean));
+  };
+  if (see) { D = { mine: null, days: fakeDays() }; draw(); return card; }
+  card.replaceChildren(el('p', { class: 'hint', text: '時間讀取中…' }));
+  api5('booking_get', { token }).then(r => { if (!r.ok) return card.replaceChildren(el('b', { text: '選登入帳號的時間' }), note('bad', '時間讀不到，請重新整理，或到官方 LINE 跟我們說。')); if (!r.need) return card.remove(); D = r; draw(); if (r.mine && r.mine.status === 'done') card.dispatchEvent(new CustomEvent('logged')); });
+  return card;
+}
 function setupLights(list) {
   if (!list || list.every(x => x.done)) return null;
   return el('div', { class: 'card' }, el('b', { text: '開通進度' }),
-    list.map(x => el('div', { class: 'row' }, el('span', { text: x.name }), el('span', { class: 'tag ' + (x.done ? 'ok' : 'warn'), text: x.done ? '完成' : '還沒' }))),
+    list.map(x => el('div', { class: 'row' }, el('span', { text: x.name === '在脆按同意授權' ? '帳號登入' : x.name }), el('span', { class: 'tag ' + (x.done ? 'ok' : 'warn'), text: x.done ? '完成' : '還沒' }))),
     el('p', { class: 'hint', text: '還沒完成的項目，我們會在官方 LINE 一步一步帶你做。' }));
 }
 async function viewRefer() {
@@ -815,7 +863,7 @@ async function viewAdmin() {
       el('div', { class: 'hint', text: '推薦碼 ' + m.ref_code + '｜推薦人：' + (m.referrer_name || '沒有') + '｜轉正式：' + (m.active_since ? String(m.active_since).slice(0, 10) : '還沒') + '｜數字更新：' + fmtTime(m.stats_updated) }),
       (() => { const x = shopMap[m.id]; if (!x) return null; const say = '到「海巡系統總頁面」點「我是商家」，輸入登入碼 ' + x.login_code + ' 就能看每天的成果。';
         return el('div', { class: 'card', style: 'background:#F1ECDF;margin:8px 0' },
-          el('div', { class: 'row' }, el('span', { text: '登入碼' }), el('b', { class: 'code', text: x.login_code.slice(0, 4) + ' ' + x.login_code.slice(4) })),
+          el('div', { class: 'row' }, el('span', { text: '登入碼' }), el('b', { class: 'code', text: x.login_code.slice(0, 3) + ' ' + x.login_code.slice(3) })),
           el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
             el('button', { class: 'btn small', type: 'button', text: '複製給店家的登入說明', onclick: async () => { try { await navigator.clipboard.writeText(say); msg.replaceChildren(note('ok', '已複製 ' + m.name + ' 的登入說明，貼到 LINE 給他就好')); } catch { msg.replaceChildren(note('ok', say)); } window.scrollTo(0, 0); } }),
             el('button', { class: 'btn line small', type: 'button', text: '換一組登入碼', onclick: async () => { const y = await api2('reset_login', { admin_key: key, merchant_id: m.id }); if (!y.ok) { msg.replaceChildren(note('bad', y.error)); window.scrollTo(0, 0); return; } await viewAdmin(); document.getElementById('amsg').replaceChildren(note('ok', m.name + ' 的登入碼已換新，記得重新傳給他')); } })),
@@ -911,7 +959,7 @@ async function viewBoard() {
       ['脆帳號', m.threads_handle ? '@' + m.threads_handle : '沒填'], ['IG', m.ig_handle ? '@' + m.ig_handle : '沒填'], ['他的官方 LINE', m.official_line || '沒填'],
       ['找客人的關鍵字', (m.patrol_keywords || '沒有') + (m.kw_pending ? '（暫用，專屬關鍵字系統補上中）' : '')], ['要避開的字', m.exclude_words || ((m.not_offered || []).length && !m.exclude_done_at ? '整理中，一小時內補上' : '沒有')],
       ['說話方式', style], ['口氣包', (m.tone_line || '').replace(/^口氣包：/, '') || '沒填'], ['絕對不替他說', m.cannot_say || '沒填'], ['店裡發生過的事', m.life_stories || '沒填'], ['最在意', m.cares_about || '沒填'],
-      ['什麼時候請客人加 LINE', m.line_when || '沒填'], ['一天最多留幾則', m.daily_limit ? m.daily_limit + ' 則' : '沒填'], ['同意我們的做法', m.rules_agreed_at ? fmtTime(m.rules_agreed_at) : '還沒'], ['綁定官方 LINE', m.line_bound ? '已綁定' : '還沒']];
+      ['急件', /答應急件/.test(m.cannot_say || '') ? '不接' : '有接，最快：' + (m.rush_speed || '沒選')], ['一天最多留幾則', m.daily_limit ? m.daily_limit + ' 則' : '沒填'], ['同意我們的做法', m.rules_agreed_at ? fmtTime(m.rules_agreed_at) : '還沒'], ['綁定官方 LINE', m.line_bound ? '已綁定' : '還沒'], ['帳號登入', (() => { const k = (r.bookings || []).filter(z => z.merchant_id === m.id), d = k.find(z => z.status === 'done'), w = k.find(z => z.status === 'booked'); return d ? '已登入，在「' + d.chrome_profile + '」' : w ? '約 ' + slotText(w.slot_at) : '還沒'; })()]];
     const lack = rows.filter(x => /沒填|還沒$/.test(x[1]) && !['IG'].includes(x[0])).map(x => x[0]);
     const msg = el('div');
     const offers = (m.not_offered || []).map(qq => el('div', { class: 'row' }, el('span', { style: 'flex:1', text: qq }), el('button', { class: 'btn line small', type: 'button', text: '改回有做', onclick: async (e) => { e.target.disabled = true; const x = await api5('admin_offer', { admin_key: key, merchant_id: m.id, question: qq }); if (!x.ok) { e.target.disabled = false; return msg.replaceChildren(note('bad', x.error || '沒改成功')); } viewBoard(); } })));
@@ -922,8 +970,22 @@ async function viewBoard() {
       el('p', { style: 'margin:12px 0 4px;font-weight:700;color:var(--navy)', text: '他勾「沒有做」的項目（' + offers.length + '）' }), ...(offers.length ? offers : [el('p', { class: 'hint', text: '沒有。' })]), msg,
       el('button', { class: 'btn small', type: 'button', style: 'margin-top:10px', text: '複製整份清單', onclick: async () => { try { await navigator.clipboard.writeText(text); msg.replaceChildren(note('ok', '已複製。')); } catch { msg.replaceChildren(note('bad', '複製不了，請長按選取。')); } } }));
   });
+  const bmsg = el('div');
+  const bookOne = (k) => {
+    const late = new Date(k.slot_at) < new Date(), cp = el('input', { type: 'text', maxlength: 40, placeholder: 'Chrome 描述檔名稱', 'aria-label': k.name + ' 登入在哪個 Chrome 描述檔', value: k.chrome_profile || '' }), m2 = el('div');
+    const mark = async (status) => { const x = await api5('admin_booking', { admin_key: key, id: k.id, status, chrome_profile: cp.value.trim() }); if (!x.ok) return m2.replaceChildren(note('bad', x.error || '沒存成功')); viewBoard(); };
+    return el('div', { class: 'card' }, el('div', { class: 'row' }, el('b', { text: slotText(k.slot_at) + '　' + k.name }), el('span', { class: 'tag ' + (k.status === 'missed' ? 'bad' : late ? 'warn' : 'ok'), text: k.status === 'missed' ? '沒聯絡到，等他重約' : late ? '時間過了，請標記' : '約好了' })),
+      el('p', { class: 'hint', text: '脆 @' + (k.threads_handle || '沒填') + '｜IG @' + (k.ig_handle || '沒填') }), k.phone ? el('a', { class: 'btn line small', href: 'tel:' + String(k.phone).replace(/[^0-9+]/g, ''), text: '打給他 ' + k.phone }) : null,
+      el('label', { text: '登入在哪個 Chrome 描述檔' }), cp, el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' }, el('button', { class: 'btn small', type: 'button', text: '已登入', onclick: () => mark('done') }), k.status === 'missed' ? null : el('button', { class: 'btn line small', type: 'button', text: '沒聯絡到', onclick: () => mark('missed') })), m2);
+  };
+  const BK = r.bookings || [], has = new Set(BK.filter(k => k.status !== 'missed').map(k => k.merchant_id)), seen = new Set();
+  const todo = [...BK.filter(k => k.status === 'booked'), ...BK.filter(k => k.status === 'missed' && !has.has(k.merchant_id)).reverse().filter(k => !seen.has(k.merchant_id) && seen.add(k.merchant_id))];
+  const dayRows = (r.days || []).map(d => { const n = BK.filter(k => k.status === 'booked' && twOf(k.slot_at).slice(0, 10) === d.day).length;
+    return el('div', { class: 'row' }, el('span', { style: 'flex:1', text: dayText(d.day) + (d.open ? '　開放' : '　沒開') + (n ? '，已約 ' + n + ' 家' + (d.open ? '' : '（記得請他改時間）') : '') }), el('button', { class: 'btn small' + (d.open ? ' line' : ''), type: 'button', 'data-toggle': d.day, text: d.open ? '這天不行' : '這天可以', onclick: async e => { e.target.disabled = true; const x = await api5('admin_day', { admin_key: key, day: d.day, open: !d.open }); if (!x.ok) { e.target.disabled = false; return bmsg.replaceChildren(note('bad', x.error || '沒改成功')); } viewBoard(); } })); });
   show(el('h1', { text: '店家進度與開通清單' }),
     el('a', { class: 'btn line', href: '#admin', text: '回管理頁' }),
+    el('h2', { text: '等你登入帳號（' + todo.length + '）' }), ...(todo.length ? todo.map(bookOne) : [el('div', { class: 'card' }, el('p', { text: '目前沒有人約。' }))]),
+    el('details', { class: 'card' }, el('summary', { style: 'cursor:pointer;font-weight:700;color:var(--navy);padding:6px 0', text: '調整哪幾天可以約' }), el('p', { class: 'hint', text: '平常開放每週二、四晚上 7 點到 9 點，每家 20 分鐘。臨時有事就把那天關掉。' }), dayRows, bmsg),
     el('h2', { text: '邀請連結：填到哪一步（' + inv.length + '）' }), ...(inv.length ? inv : [el('div', { class: 'card' }, el('p', { text: '目前沒有邀請。' }))]),
     el('h2', { text: '開通清單：點店名展開（' + shops.length + '）' }), ...(shops.length ? shops : [el('div', { class: 'card' }, el('p', { text: '目前沒有店家。' }))]));
 }
