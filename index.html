@@ -478,7 +478,7 @@ async function viewApply(q) {
       const picksI = jobI ? jobI.q.map((x, i) => pick.answers[i].pick === 5 ? ({ q: x.q, pick: 4, own: NOT_OFFERED }) : ({ q: x.q, pick: pick.answers[i].pick, own: pick.answers[i].own })) : [];
       const notOffered = jobI ? jobI.q.filter((x, i) => pick.answers[i].pick === 5).map(x => x.q) : [];
       btn.disabled = true; btn.textContent = '送出中…';
-      const pre = await api6('apply_check', { phone: body.phone, shop_name: body.shop_name, ref_code: INV.ref_code ? '' : body.ref_code });
+      const pre = await api6('apply_check', { inv: INV.token, phone: body.phone, shop_name: body.shop_name, ref_code: INV.ref_code ? '' : body.ref_code });
       if (!pre.ok) { btn.disabled = false; btn.textContent = '送出，拿我的開通碼'; return stop(pre.error); }
       const r = await api2('apply_invited', { inv: INV.token, shop_name: body.shop_name, owner_name: body.owner_name, phone: body.phone, region: body.region, threads: th, ig: ig, official_line: body.official_line,
         customer_phrases: body.customer_phrases, tone: body.tone, cannot_say: body.cannot_say, ref_code: body.ref_code, occupation: pick.job, job_desc: desc, question_count: jobI ? jobI.q.length : 0,
@@ -784,7 +784,7 @@ function bookCard(name, code = null) {
   const twd = n => new Date(Date.now() + 8 * 3600000 + n * 86400000);
   const dsel = el('select', { id: 'bk_day' }, el('option', { value: '', text: '選日期' }), Array.from({ length: 14 }, (_, i) => { const d = twd(i), t = (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '（' + '日一二三四五六'[d.getUTCDay()] + '）'; return el('option', { value: t, 'data-n': i, text: t + (i === 0 ? ' 今天' : i === 1 ? ' 明天' : '') }); }));
   const tsel = el('select', { id: 'bk_time' }, el('option', { value: '', text: '選幾點' }), HALF.map(t => { const m = Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) + 30; return el('option', { value: t, text: t + ' 到 ' + String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') }); }));
-  const go = el('a', { class: 'btn block', id: 'hx_line_time', target: '_blank', rel: 'noopener', text: '傳給官方 LINE', style: 'margin-top:12px' });
+  const go = el('a', { class: 'btn block', id: 'hx_line_time', target: '_blank', rel: 'noopener', text: CH === 'self' ? '傳給皇后殿官方 LINE' : '傳給官方 LINE', style: 'margin-top:12px' });
   let text = '';
   const bad = () => { if (!dsel.value) return '請先選日期'; if (!tsel.value) return '請先選幾點'; const n = twd(0); if (dsel.selectedIndex === 1 && Number(tsel.value.slice(0, 2)) * 60 + Number(tsel.value.slice(3)) <= n.getUTCHours() * 60 + n.getUTCMinutes()) return '這個時間已經過了，請選晚一點'; return ''; };
   const upd = () => { msg.replaceChildren(); text = lineText(name, code, dsel.value && tsel.value ? dsel.value + ' ' + tsel.selectedOptions[0].textContent : '（請在上面選）'); pre.textContent = text; go.href = lineHref(text); go.style.opacity = dsel.value && tsel.value ? '1' : '.5'; };
@@ -793,7 +793,7 @@ function bookCard(name, code = null) {
   go.addEventListener('click', e => { const b = bad(); if (b) { e.preventDefault(); msg.replaceChildren(note('bad', b)); } else store.set('hx_when', dsel.value + ' ' + tsel.selectedOptions[0].textContent); });
   const list = a => el('ul', { style: 'margin:6px 0 0 20px;padding:0;line-height:1.75' }, a.map(t => el('li', { text: t })));
   return el('div', { class: 'card', id: 'hx_book' }, el('b', { text: '約時間開通' }),
-    el('p', { text: '選一個你方便的半小時，按「傳給官方 LINE」，再按一次傳送。傳出去還不算約好，等我們在 LINE 回你才算。' }),
+    el('p', { text: '選一個你方便的半小時，按「' + (CH === 'self' ? '傳給皇后殿官方 LINE' : '傳給官方 LINE') + '」，再按一次傳送。傳出去還不算約好，等我們在 LINE 回你才算。' }),
     el('div', { class: 'grid2' }, el('div', {}, el('label', { for: 'bk_day', text: '哪一天' }), dsel), el('div', {}, el('label', { for: 'bk_time', text: '幾點' }), tsel)),
     last ? note('ok', '你上次選的是 ' + last + '。已經在 LINE 傳出去的話，等我們回你就好；想改時間，重新選再傳一次。') : null,
     pre, go, msg,
@@ -868,11 +868,12 @@ async function viewRefer() {
 function viewBill() {
   const b = ME.billing, st = ME.shop.status;
   const months = b.paid_months || [];
-  const now = b.internal ? '自己的品牌，不用繳' : st === 'left' ? '已退出' : st === 'trial' ? '還沒開始收費' : b.this_month_paid ? '這個月已付' : st === 'overdue' ? '逾期沒繳' : '這個月還沒付';
+  const noFee = CH === 'self' && !b.monthly_fee;
+  const now = b.internal ? '自己的品牌，不用繳' : st === 'left' ? '已退出' : (st === 'trial' || noFee) ? '還沒開始收費' : b.this_month_paid ? '這個月已付' : st === 'overdue' ? '逾期沒繳' : '這個月還沒付';
   show(shopHead(), el('h2', { text: '這個月' }),
     el('div', { class: 'card' },
-      el('div', { class: 'row' }, el('span', { text: '月費' }), el('b', { text: b.monthly_fee ? b.monthly_fee.toLocaleString() + ' 元' : '依你的方案' })),
-      el('div', { class: 'row' }, el('span', { text: '繳費狀況' }), el('span', { class: 'tag ' + (b.internal || b.this_month_paid ? 'ok' : st === 'trial' ? 'warn' : 'bad'), text: now })),
+      el('div', { class: 'row' }, el('span', { text: '月費' }), el('b', { text: b.monthly_fee ? b.monthly_fee.toLocaleString() + ' 元' : noFee ? '還沒開始收費，開始前會先通知你' : '依你的方案' })),
+      el('div', { class: 'row' }, el('span', { text: '繳費狀況' }), el('span', { class: 'tag ' + (b.internal || b.this_month_paid ? 'ok' : (st === 'trial' || noFee) ? 'warn' : 'bad'), text: now })),
       CH === 'self' ? null : el('div', { class: 'row' }, el('span', { text: '推薦回饋' }), el('a', { href: '#refer', text: '看我從誰拿到回饋' })),
       st === 'overdue' ? el('p', { class: 'hint', text: CH === 'self' ? '月費已逾期，海巡先暫停。補繳後就會恢復，有問題請到 LINE 找我們。' : '月費已逾期，海巡先暫停。逾期後有 ' + b.grace_days + ' 天可以補繳，過了就會退出，退出後不能再加入。' }) : null),
     b.internal ? null : el('h2', { text: '繳費紀錄' }),
