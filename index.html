@@ -745,6 +745,7 @@ function viewVerify() {
     if (!r.ok) return box.replaceChildren(note('bad', r.error));
     store.set('hx_key', r.token); store.set('hx_code', code); ME = null;
     const os = await api6('open_state', { token: r.token });
+    if (os.ok && os.status !== 'pending') noCode.hidden = true;
     if (os.ok && os.status !== 'pending') return after.replaceChildren(note('ok', r.name + ' 已經開通了，不用再約時間。'), el('a', { class: 'btn block', href: '#report', text: '看我的戰報' }));
     noCode.hidden = true; after.replaceChildren(bookCard(r.name, code)); after.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
