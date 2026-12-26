@@ -33,7 +33,7 @@ p{margin:0 0 12px;color:var(--text)}
 .btn.small{min-height:40px;padding:0 14px;font-size:14px}
 .btn.block{display:flex;width:100%}
 .btn:disabled{opacity:.5}
-label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+.hint+.btn{margin-top:8px}.hint+.tabs,input+.tabs{margin-top:10px}label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
 input,textarea,select{width:100%;min-height:48px;border-radius:10px;border:1.5px solid #C9C2B2;background:#fff;padding:10px 12px;font-size:16px;font-family:inherit;color:var(--navy)}
 textarea{min-height:96px;resize:vertical}
 .hint{font-size:15px;line-height:1.6;color:var(--mute);margin:4px 0 0}
@@ -76,7 +76,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #E8E2D4;vertical-a
 <header class="top"><div class="in"><div class="logo">海</div><div><b>海巡留人系統</b><small id="sub">幫商家在脆上接住正在找他的客人</small></div></div></header>
 <main class="wrap" id="app"></main>
 <nav class="bottom hide" id="nav">
-  <a href="#report" data-r="report">今日戰報</a>
+  <a href="#report" data-r="report">我的戰報</a>
   <a href="#results" data-r="results">我的成效</a>
   <a href="#shops" data-r="shops">商家交流</a>
   <a href="#refer" data-r="refer">推薦好友</a>
@@ -187,7 +187,7 @@ function parseHash() {
   return { route: route || 'home', q };
 }
 function fmtTime(s) { if (!s) return '還沒有資料'; const d = new Date(s); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-const STATUS = { pending: ['等開通', 'warn'], trial: ['試做中', 'warn'], active: ['進行中', 'ok'], paused: ['暫停中', 'warn'], overdue: ['補繳中', 'bad'], left: ['已退出', 'bad'] };
+const STATUS = { pending: ['等開通', 'warn'], trial: ['試用中', 'warn'], active: ['服務中', 'ok'], paused: ['已暫停', 'warn'], overdue: ['逾期沒繳', 'bad'], left: ['已退出', 'bad'] };
 function statusTag(s) { const [t, c] = STATUS[s] || [s, '']; return el('span', { class: 'tag ' + c, text: t }); }
 function note(kind, text) { text = String(text ?? '').replace(/登入碼/g, '開通碼'); return el('div', { class: 'msg ' + kind, text, role: 'status' }); }
 
@@ -195,7 +195,7 @@ function note(kind, text) { text = String(text ?? '').replace(/登入碼/g, '開
 function viewHome() {
   show(
     el('h1', { text: '客人在脆上找你，我們幫你接住' }),
-    el('p', { text: '每天在脆上找正在問你這一行的人，用你的口氣留言，把人帶進你的官方 LINE。你什麼都不用做，每天看戰報就好。' }),
+    el('p', { text: '每天在脆上找正在問你這一行的人，用你的口氣留言，把人帶進你的官方 LINE。你只要每天看戰報，專心接客人。' }),
     el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 8px' },
       el('a', { class: 'btn', href: '#open', text: '申請開通' }),
       el('a', { class: 'btn line', href: '#report', text: '我是商家，輸入開通碼' })),
@@ -206,7 +206,7 @@ function viewHome() {
       el('div', { class: 'card' }, el('b', { text: '帶進你的 LINE' }), el('p', { text: '有興趣的人加你的官方 LINE，由你自己成交。' })),
       el('div', { class: 'card' }, el('b', { text: '每天看戰報' }), el('p', { text: '找到幾個人、留了幾則、幾個人回，隨時看得到。想停隨時可以按暫停。' }))),
     el('h2', { text: '開通只要十分鐘' }),
-    el('div', { class: 'card dark' }, el('p', { text: '填店名、行業、能說和不能說的話就好。開始幫你留言之前，需要你的脆帳號登入，到時我們會一步一步帶你做。' }), el('a', { class: 'btn', href: '#apply', text: '開始填寫' })),
+    el('div', { class: 'card dark' }, el('p', { text: '填店名、選行業，再用 20 題選出最像你的說話方式。開通那天需要登入你的脆和 IG 帳號，我們會在官方 LINE 一步一步帶你做。' }), el('a', { class: 'btn', href: '#apply', text: '去填資料' })),
     el('p', { class: 'hint' }, '有問題直接在 LINE 問我們：', el('a', { href: LINE_URL, text: '加入官方帳號' }))
   );
 }
@@ -240,7 +240,7 @@ async function viewApply(q) {
   if (q.inv) {
     show(el('h1', { text: '線上開通' }), el('p', { text: '讀取邀請中…' }));
     const v = await api2('invite_check', { inv: q.inv });
-    if (!v.ok) return show(el('h1', { text: '這條邀請連結不能用' }), note('bad', v.error), el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, el('a', { class: 'btn', href: LINE_URL, text: '到 LINE 找我們' }), el('a', { class: 'btn line', href: '#report', text: '我已經有開通碼' })));
+    if (!v.ok) return show(el('h1', { text: '這條邀請連結不能用' }), note('bad', /已經用過/.test(v.error || '') ? '這條邀請已經用過了。如果是你填的，直接用開通碼進來就可以。' : v.error), el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, el('a', { class: 'btn', href: LINE_URL, text: '到 LINE 找我們' }), el('a', { class: 'btn line', href: '#report', text: '我已經有開通碼' })));
     INV = { token: q.inv, shop_name: v.shop_name, ref_code: v.ref_code };
   }
   const GKEY = INV ? 'hx_gate_' + INV.token : '';
@@ -250,7 +250,7 @@ async function viewApply(q) {
   if (INV && store.get(GKEY) !== '1') {
     prog('gate');
     show(el('h1', { text: '開始之前，先讓你知道兩件事' }),
-      el('p', { text: (INV.shop_name ? '歡迎，' + INV.shop_name + '。' : '') + '看完覺得可以，再開始填，大約 8 到 12 分鐘。' }),
+      el('p', { text: (INV.shop_name ? '歡迎，' + INV.shop_name + '。' : '') + '看完覺得可以，再開始填，大約 10 分鐘。' }),
       el('div', { class: 'card dark' }, el('b', { style: 'color:var(--gold)', text: '一、開通需要你的脆和 IG 帳號登入' }),
         el('p', { text: '我們是用你的帳號替你留言，所以需要登入你的脆和 IG 帳號。密碼不用填在這份表單裡。填完之後在官方 LINE 跟我們約時間，時間到了再傳給我們，登入好就請你把訊息收回。' }),
         el('p', { text: '帳號只用來替你留言，不會拿去做留言以外的事。' }),
@@ -300,7 +300,7 @@ async function viewApply(q) {
       reg.all || reg.cities.length < 5 ? null : el('p', { class: 'hint', text: '已經選 5 個了。超過 5 個縣市，請改選「全台都接」。' }),
       el('label', { text: '客人怎麼跟你成交（可以複選）' }),
       el('div', { class: 'tabs' }, ['到店', '到府', '線上'].map(m => el('button', { type: 'button', class: reg.modes.includes(m) ? 'on' : '', 'aria-pressed': reg.modes.includes(m) ? 'true' : 'false', text: m === '到店' ? '客人到店' : (m === '到府' ? '我到府' : '線上就能成交'), onclick: () => { tog(reg.modes, m); drawReg(); saveDraft(); } }))),
-      el('p', { class: 'hint', text: '貼文講的地區跟你對不上，我們就不替你留言。' })].filter(Boolean));
+      el('p', { class: 'hint', text: '可以寄送的，選「線上就能成交」。貼文講的地區跟你對不上，我們就不替你留言。' })].filter(Boolean));
   };
   drawReg();
   const field = (key, label, opt = {}) => {
@@ -333,7 +333,7 @@ async function viewApply(q) {
         const c = [0, 0, 0, 0, 0, 0]; pick.answers.forEach(a => c[a.pick]++);
         return body.replaceChildren(...[note('ok', '全部 ' + qs.length + ' 題都選好了。'),
           el('p', { text: '你的說話方式：' + ([1, 2, 3, 4].filter(n => c[n]).map(n => STYLE_NAMES[n] + ' ' + c[n] + ' 題').join('、') || '還沒有選到回法') }),
-          extra.packs.length > 1 ? el('p', { text: '你最常點中的口氣：' + toneRank().map(r => r[0] + ' ' + r[1] + ' 題').join('、') + '。之後替你留言，會以「' + toneRank()[0][0] + '」為主，其他輪流穿插。' }) : null,
+          extra.packs.length > 1 ? el('p', { text: '你最常點中的口氣：' + toneRank().map(r => r[0] + ' ' + r[1] + ' 題').join('、') + '。之後替你留言，會以「' + toneRank().filter(r => r[1] === toneRank()[0][1]).map(r => r[0]).join('」和「') + '」為主，' + (toneRank().every(r => r[1] === toneRank()[0][1]) ? '輪流使用。' : '其他輪流穿插。') }) : null,
           el('p', { style: 'font-weight:700;color:var(--navy);margin:12px 0 4px', text: '照你選的，留言會長這樣' }),
           ...qs.map((x, i) => ({ x, i, a: pick.answers[i] })).filter(o => o.a.pick >= 1 && o.a.pick <= 4).slice(0, 3).map(o => el('div', { style: 'margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0;font-weight:700;color:var(--navy)', text: '客人問：' + o.x.q }), el('p', { style: 'margin:6px 0 0', text: '我們回：' + (o.a.pick === 4 ? o.a.own : speak(o.x, o.a.pick, tn(o.i, o.a.pick), o.i)) }))),
           c[5] ? el('p', { text: '你勾了沒有做的有 ' + c[5] + ' 題。我們之後不會幫你找這類客人，也不會替你回：' }) : null,
@@ -350,23 +350,23 @@ async function viewApply(q) {
       const doneN = pick.answers.filter(okAns).length, leftMin = Math.max(1, Math.ceil((qs.length - doneN) * 15 / 60));
       const btns = [1, 2, 3, 4, 5].map(n => {
         const b = el('button', { class: 'opt' + (a.pick === n ? ' on' : ''), type: 'button', 'data-q': '1', 'aria-pressed': a.pick === n ? 'true' : 'false' }, n < 4 ? speak(x, n, tn(at, n), at) : (n === 4 ? '都不像我，我自己寫' : '我沒有做這項'), n < 4 ? el('small', { text: '口氣：' + tn(at, n) + '｜' + STYLE_NAMES[n] }) : (n === 5 ? el('small', { text: '之後不幫你找這類問題，也不替你回' }) : null));
-        b.addEventListener('click', () => { a.pick = n; if (n !== 4) { step(); saveDraft(); return draw(); } btns.forEach((o, k) => { o.classList.toggle('on', k === 3); o.setAttribute('aria-pressed', k === 3 ? 'true' : 'false'); }); own.classList.remove('hide'); own.focus(); });
+        b.addEventListener('click', () => { a.pick = n; if (n !== 4) { step(); saveDraft(); return draw(); } btns.forEach((o, k) => { o.classList.toggle('on', k === 3); o.setAttribute('aria-pressed', k === 3 ? 'true' : 'false'); }); own.classList.remove('hide'); const nq = document.getElementById('hx_nextq'); if (nq) nq.classList.remove('hide'); own.focus(); });
         return b;
       });
       body.replaceChildren(...[
         el('div', { class: 'bar' }, el('div', { class: 'barin', style: 'width:' + Math.round(at / qs.length * 100) + '%' })),
-        at > 0 && at % 5 === 0 ? note('ok', '已完成 ' + doneN + '／' + qs.length + '，剩約 ' + leftMin + ' 分鐘。答案已自動存好，中途離開再點同一條連結會接著填。') : null,
+        at > 0 && at % 5 === 0 ? note('ok', '已完成 ' + doneN + '／' + qs.length + '，剩約 ' + leftMin + ' 分鐘。答案已自動存好，中途離開，用同一支手機再進來會接著填。') : null,
         el('p', { class: 'hint', text: '第 ' + (at + 1) + ' 題，共 ' + qs.length + ' 題（第 ' + (Math.floor(at / 5) + 1) + ' 組，共 ' + Math.ceil(qs.length / 5) + ' 組）。選了就自動跳下一題。' }),
         el('p', { style: 'margin:10px 0 4px;font-weight:700;color:var(--navy);font-size:17px', text: '客人問：' + x.q }),
         isSerious(x.q, pick.job) ? el('p', { class: 'hint', text: '這題比較嚴肅，固定用坦白型回，不開玩笑。' }) : null,
         ...btns, own, warn,
         el('div', { style: 'display:flex;gap:8px;margin-top:10px' },
           at > 0 ? el('button', { class: 'btn line small', type: 'button', text: '上一題', onclick: () => { at--; draw(); } }) : null,
-          el('button', { class: 'btn small', type: 'button', text: at === qs.length - 1 ? '完成' : '下一題', onclick: go }))].filter(Boolean));
+          a.pick || a.own ? el('button', { class: 'btn line small', type: 'button', text: at === qs.length - 1 ? '完成' : '下一題', onclick: go }) : el('button', { class: 'btn line small hide', type: 'button', id: 'hx_nextq', text: at === qs.length - 1 ? '完成' : '下一題', onclick: go }))].filter(Boolean));
     };
     talkBox.replaceChildren(
      el('div', { class: 'card' },
-      el('b', { text: '你會怎麼回客人' }),
+      el('b', { text: '選最像你會說的那句' }),
       el('p', { class: 'hint', text: '下面 ' + qs.length + (job.gen ? ' 題是每一行都會遇到的客人問法。' : ' 題都是脆上真的有人問的話。') + '下面的回法會跟著上面選的口氣一起變。每題選最像你會講的那一句；都不像就自己寫；你沒有做的項目，請選「我沒有做這項」。我們會照你選的，做出你這家店的說話方式。' }),
       body));
     redrawTalk = draw; drawPack();
@@ -382,7 +382,7 @@ async function viewApply(q) {
       el('label', { text: '先選大類' }), cats,
       cur ? el('div', { style: 'margin-top:14px;padding:14px;border-radius:16px;background:#F7EBD0;border:2px solid var(--gold)' }, el('b', { style: 'display:block;margin-bottom:8px;color:var(--navy)', text: '再選你的工作（' + cur.name + '）' }), el('div', { class: 'tabs' }, cur.jobs.map(j => el('button', { type: 'button', class: pick.job === j ? 'on' : '', text: j, onclick: () => { pick.job = j; pick.gen = ''; prog('job'); saveDraft(); drawJobs(); drawTalk(); } })))) : null,
       !pick.none ? noneBtn : null,
-      pick.job ? note('ok', pick.gen ? '好了：' + pick.job + '。馬上可以往下填，不用等。找客人用的專屬關鍵字，系統會在一小時內自動補上，你不用做任何事。' : '選好了：' + pick.job + '。找客人要用的字我們已經準備好，你不用自己想。') : null,
+      pick.job ? note('ok', pick.gen ? '好了：' + pick.job + '。馬上可以往下填，不用等。找客人用的專屬關鍵字，系統會在一小時內自動補上，你不用做任何事。' : '選好了：' + pick.job + '。選主要的一個就好。找客人要用的字，我們會幫你準備。') : null,
       pick.none && INV ? [el('label', { for: 'f_job_name', text: '若沒有您的職業，請輸入您的職業' }), jobName, el('label', { for: 'f_job_desc', text: '用一兩句話寫你在做什麼（可以不填）' }), jobDesc,
         el('p', { class: 'hint', text: '輸入後馬上可以往下填，不用等。我們先用 10 題每一行都會遇到的問法，認識你怎麼說話。' }), jobWarn,
         el('button', { class: 'btn', type: 'button', text: '用這個職業，繼續往下填', onclick: async (e) => {
@@ -395,22 +395,22 @@ async function viewApply(q) {
       pick.none && !INV ? [el('label', { for: 'f_job_desc', text: '用一兩句話寫你在做什麼' }), jobDesc, el('p', { class: 'hint', text: '我們會照你寫的幫你建好，最後一步「客人常問你的話」請寫 3 句。' })] : null].flat().filter(Boolean));
   };
   const chips = (key, opts) => { const row = el('div', { class: 'tabs', id: 'q_' + key }); const draw = () => row.replaceChildren(...opts.map(o => el('button', { type: 'button', class: extra[key] === o.v ? 'on' : '', 'aria-pressed': extra[key] === o.v ? 'true' : 'false', text: o.t, onclick: () => { extra[key] = o.v; draw(); saveDraft(); } }))); draw(); return row; };
-  const agree = el('input', { type: 'checkbox', id: 'f_agree', style: 'width:22px;height:22px;flex:none;margin:2px 10px 0 0' });
+  const agree = el('input', { type: 'checkbox', id: 'f_agree', style: 'width:22px;height:22px;flex:none;margin:0 10px 0 0' });
   agree.addEventListener('change', () => { extra.agreed = agree.checked; });
-  const caresRow = el('div', { class: 'tabs' }, ['品質顧好', '價格實在', '服務態度', '說清楚不唬人', '做得快'].map(t => el('button', { type: 'button', text: t, onclick: () => { f.cares_about.value = t; } })));
+  const caresRow = el('div', { class: 'tabs' }, ['品質顧好', '價格實在', '服務態度', '說清楚不唬人', '做得快'].map(t => el('button', { type: 'button', text: t, onclick: () => { f.cares_about.value = t; saveDraft(); } })));
   const extraCard = el('div', { class: 'card' },
-    el('b', { text: '最後三題，讓留言更像真人' }),
-    field('life_stories', '說 2、3 件你店裡真的發生過的事', { area: true, max: 1000, ph: '例：有客人睡了十年的床墊捨不得換，來試躺十分鐘就睡著了', hint: '我們會拿這些當生活貼文的材料，不會每篇都在賣東西。' }),
+    el('b', { text: '讓留言更像你本人' }),
+    field('life_stories', '說 1 到 3 件你店裡真的發生過的事', { area: true, max: 1000, ph: '例：有客人睡了十年的床墊捨不得換，來試躺十分鐘就睡著了', hint: '我們會參考這些，讓留言聽起來像你本人，不會每則都在賣東西。' }),
     field('cares_about', '你做這一行最在意什麼', { max: 300, ph: '可以點下面的，也可以自己寫' }), caresRow,
-    el('label', { text: '一天最多幫你留幾則' }), chips('daily_limit', [{ v: 5, t: '5 則' }, { v: 10, t: '10 則' }, { v: 20, t: '20 則' }]),
+    el('label', { text: '一天最多幫你留幾則' }), chips('daily_limit', [{ v: 5, t: '5 則' }, { v: 10, t: '10 則' }, { v: 20, t: '20 則' }]), el('p', { class: 'hint', text: '不確定就選 10 則。留太多，帳號比較容易被限制。' }),
     el('p', { style: 'margin:16px 0 6px;font-weight:700;color:var(--navy)', text: '最後確認' }),
     el('details', { style: 'margin:0 0 10px' }, el('summary', { style: 'cursor:pointer;color:var(--navy);padding:6px 0', text: '再看一次我們的做法（第一頁看過的那幾條）' }), el('ul', { style: 'margin:6px 0 0 20px;padding:0;line-height:1.7' }, WAYS.map(t => el('li', { text: t })))),
-    el('label', { for: 'f_agree', style: 'display:flex;align-items:flex-start;font-weight:700' }, agree, el('span', { text: '我知道你們是這樣做的' })));
+    el('label', { for: 'f_agree', style: 'display:flex;align-items:center;font-weight:700' }, agree, el('span', { text: '我知道你們是這樣做的' })));
   const btn = el('button', { class: 'btn block', type: 'button', text: INV ? '送出，拿我的開通碼' : '送出申請' });
   const stop = (t) => {
     box.replaceChildren(note('bad', t));
     const old = document.getElementById('hx_here'); if (old) old.remove();
-    const map = [['請填店名', f.shop_name], ['服務地區', regBox], ['怎麼跟你成交', regBox], ['聯絡到你的電話', f.phone], ['你的行業', jobBox], ['客人常問你的話', f.customer_phrases], ['題沒選', talkBox], ['請先選口氣', packCard], ['一半以上', jobBox], ['脆的帳號', f.threads], ['IG 帳號', f.ig], ['店裡真的發生過', f.life_stories], ['最在意什麼', f.cares_about], ['急件最快多久', document.getElementById('q_rush_speed')], ['一天最多留幾則', document.getElementById('q_daily_limit')], ['我知道你們是這樣做的', document.getElementById('f_agree')]];
+    const map = [['推薦碼', f.ref_code], ['這支電話已經', f.phone], ['請填店名', f.shop_name], ['服務地區', regBox], ['怎麼跟你成交', regBox], ['聯絡到你的電話', f.phone], ['你的行業', jobBox], ['客人常問你的話', f.customer_phrases], ['題沒選', talkBox], ['請先選口氣', packCard], ['一半以上', jobBox], ['脆的帳號', f.threads], ['IG 帳號', f.ig], ['店裡真的發生過', f.life_stories], ['最在意什麼', f.cares_about], ['急件最快多久', document.getElementById('q_rush_speed')], ['一天最多留幾則', document.getElementById('q_daily_limit')], ['我知道你們是這樣做的', document.getElementById('f_agree')]];
     const hit = map.find(m => t.includes(m[0]) && m[1]);
     if (!hit) return box.scrollIntoView({ block: 'center' });
     const tg = hit[1], here = note('bad', '這裡還沒好：' + t); here.id = 'hx_here';
@@ -423,11 +423,11 @@ async function viewApply(q) {
   const half = v => (v || '').replace(/[０-９＠＋－．＿]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
   const doneView = (r) => {
       const code = r.login_code, pretty = code.slice(0, 3) + ' ' + code.slice(3), cbox = el('div');
-      if (!SEE) { store.set('hx_key', r.token); store.set('hx_code', code); store.del('hx_self_inv'); ME = null; }
+      if (!SEE) { store.set('hx_key', r.token); store.set('hx_code', code); store.del('hx_self_inv'); store.del('hx_when'); ME = null; }
       show(el('h1', { text: '資料都填好了，這是你的開通碼' }),
-        el('div', { class: 'card dark', style: 'text-align:center' }, el('p', { text: r.name }), el('div', { class: 'code', style: 'font-size:40px;color:var(--gold)', text: pretty }), el('p', { style: 'margin-top:8px', text: '請截圖存起來' })),
+        el('div', { class: 'card dark', style: 'text-align:center' }, el('p', { text: r.name }), el('div', { class: 'code', style: 'font-size:40px;color:var(--gold)', text: pretty }), el('p', { style: 'margin-top:8px', text: '請截圖存起來。這組碼等於你的密碼，不要給別人。' })),
         el('button', { class: 'btn block', type: 'button', text: '複製開通碼', onclick: async () => { try { await navigator.clipboard.writeText(code); cbox.replaceChildren(note('ok', '已複製')); } catch { cbox.replaceChildren(note('ok', '請直接抄下來：' + pretty)); } } }), cbox,
-        el('div', { class: 'card', id: 'hx_last', style: 'margin-top:16px' }, el('b', { text: '還差最後一步' }), el('p', { text: '跟我們約時間，由我們幫你開通。還沒加官方 LINE 的話，先加入再回來這一頁。' }), el('a', { class: 'btn line small', href: LINE_URL, target: '_blank', rel: 'noopener', text: '加入官方 LINE' })),
+        el('div', { class: 'card', id: 'hx_last', style: 'margin-top:16px' }, el('b', { text: '還差最後一步' }), el('p', { text: '跟我們約時間，由我們幫你開通。還沒加「海巡系統總頁面」官方 LINE 的話，先加入，再回來這一頁。' }), el('a', { class: 'btn line small', href: LINE_URL, target: '_blank', rel: 'noopener', text: '加入官方 LINE' })),
         bookCard(SEE ? (f.shop_name.value.trim() || '預覽店') : r.name, code));
       window.scrollTo(0, 0);
   };
@@ -456,7 +456,7 @@ async function viewApply(q) {
     if (extra.rush && !extra.rush_speed) return stop('有勾可以接急件，請選急件最快多久');
     if (INV) {
       if (!pick.job) return stop('請選你的行業；清單沒有的話，點「沒有我的職業」輸入職業，馬上可以往下填');
-      if ((body.life_stories || '').length < 6) return stop('最後一步：請寫 2、3 件店裡真的發生過的事，短短幾句就好');
+      if ((body.life_stories || '').length < 6) return stop('最後一步：請寫 1 到 3 件店裡真的發生過的事，短短一句也可以');
       if ((body.cares_about || '').length < 2) return stop('最後一步：請選或寫你最在意什麼');
       if (!extra.daily_limit) return stop('最後一步：請選一天最多留幾則');
       if (!extra.agreed) return stop('最後一步：請勾「我知道你們是這樣做的」');
@@ -464,6 +464,8 @@ async function viewApply(q) {
       const picksI = jobI ? jobI.q.map((x, i) => pick.answers[i].pick === 5 ? ({ q: x.q, pick: 4, own: NOT_OFFERED }) : ({ q: x.q, pick: pick.answers[i].pick, own: pick.answers[i].own })) : [];
       const notOffered = jobI ? jobI.q.filter((x, i) => pick.answers[i].pick === 5).map(x => x.q) : [];
       btn.disabled = true; btn.textContent = '送出中…';
+      const pre = await api6('apply_check', { phone: body.phone, shop_name: body.shop_name, ref_code: INV.ref_code ? '' : body.ref_code });
+      if (!pre.ok) { btn.disabled = false; btn.textContent = '送出，拿我的開通碼'; return stop(pre.error); }
       const r = await api2('apply_invited', { inv: INV.token, shop_name: body.shop_name, owner_name: body.owner_name, phone: body.phone, region: body.region, threads: th, ig: ig, official_line: body.official_line,
         customer_phrases: body.customer_phrases, tone: body.tone, cannot_say: body.cannot_say, ref_code: body.ref_code, occupation: pick.job, job_desc: desc, question_count: jobI ? jobI.q.length : 0,
         reply_style: { picks: picksI }, patrol_keywords: jobI ? jobI.kw : '', carousel_ideas: jobI ? jobI.car : [] });
@@ -501,8 +503,8 @@ async function viewApply(q) {
     window.scrollTo(0, 0);
   });
   field('cannot_say', '', { max: 1500 });
-  const tick = (key, label, off) => { const c = el('input', { type: 'checkbox', id: 'f_' + key, style: 'width:22px;height:22px;flex:none;margin:2px 10px 0 0' }); c.checked = !!extra[key]; c.addEventListener('change', () => { extra[key] = c.checked; if (key === 'rush') rushBox.hidden = !c.checked; saveDraft(); });
-    return el('label', { for: 'f_' + key, style: 'display:flex;align-items:flex-start;font-weight:400;margin:10px 0' }, c, el('span', {}, el('b', { text: label }), el('span', { class: 'hint', style: 'display:block;margin:0', text: off }))); };
+  const tick = (key, label, off, on) => { const sub = el('span', { class: 'hint', style: 'display:block;margin:0', text: extra[key] ? on : off }); const c = el('input', { type: 'checkbox', id: 'f_' + key, style: 'width:22px;height:22px;flex:none;margin:2px 10px 0 0' }); c.checked = !!extra[key]; c.addEventListener('change', () => { extra[key] = c.checked; sub.textContent = c.checked ? on : off; if (key === 'rush') rushBox.hidden = !c.checked; saveDraft(); });
+    return el('label', { for: 'f_' + key, style: 'display:flex;align-items:flex-start;font-weight:400;margin:10px 0' }, c, el('span', {}, el('b', { text: label }), sub)); };
   const rushBox = el('div', { style: 'margin:0 0 6px 32px' }, el('p', { style: 'margin:0;font-weight:700;color:var(--navy)', text: '急件最快多久可以' }), chips('rush_speed', RUSH.map(t => ({ v: t, t }))),
     el('p', { class: 'hint', text: '留言只會說「有接急件，最快大概多久」，後面一定加「實際時間到官方 LINE 確認」，不會替你答應日期。' }));
   rushBox.hidden = !extra.rush;
@@ -535,7 +537,7 @@ async function viewApply(q) {
     const job = BANK && BANK.jobs[pick.job], tq = job ? job.q.map((x, i) => ({ x, i })).filter(o => !isSerious(o.x.q, pick.job)) : [];
     packCard.replaceChildren(...[
       el('b', { text: '先選口氣（選 3 到 5 種）' }),
-      el('p', { class: 'hint', text: '點一下就選、再點一下取消。下面的示範和題目會馬上跟著變。之後替你留言，就在你選的這幾種裡輪流，你最常點中的那種當主要口氣。' }),
+      el('p', { class: 'hint', text: '點一下就選、再點一下取消。下面的示範和題目會馬上跟著變。之後替你留言，就在你選的這幾種裡輪流，你最常點中的那種當主要口氣。之後再改口氣，選過的題目會留著，不用重答。' }),
       el('div', { class: 'tabs' }, PACKS.map(x => { const on = extra.packs.includes(x.k); return el('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', 'data-pack': x.k, text: x.k.replace(/型$/, ''), onclick: () => { let full = false; if (on) { if (extra.packs.length > 1) extra.packs = extra.packs.filter(k => k !== x.k); } else if (extra.packs.length >= 5) full = true; else extra.packs.push(x.k); saveDraft(); drawPack(full); if (!full) redrawTalk(); } }); })),
       full ? note('bad', '最多 5 種。想換的話，先點掉一種再選。') : note(extra.packs.length < 3 ? 'bad' : 'ok', '已選 ' + extra.packs.length + ' 種：' + extra.packs.join('、') + (extra.packs.length < 3 ? '（還要再選 ' + (3 - extra.packs.length) + ' 種）' : '')),
       tq.length ? el('p', { style: 'font-weight:700;color:var(--navy);margin:12px 0 4px', text: '同一個客人問：' + tq[0].x.q }) : null,
@@ -553,28 +555,29 @@ async function viewApply(q) {
     ['你的帳號', [el('div', { class: 'card' },
       field('threads', '脆的帳號名稱（只要名稱，不用密碼）', { ph: '例：@abc.shop', max: 60, hint: '先讓我們認識你的帳號。密碼不在這裡填，填完後會請你約一個時間再處理。貼個人頁面的網址也可以。' }),
       igWrap,
-      field('official_line', '你的官方 LINE', { ph: '例：@abc1234', max: 80, hint: '留言會把客人帶到這裡。' })),
+      field('official_line', '你店裡的官方 LINE（還沒有可以先空著）', { ph: '例：@abc1234', max: 80, hint: '留言會把客人帶到這裡。還沒有的話，開通那天跟我們說。' })),
      el('div', { class: 'card' },
       el('b', { text: '我們絕對不會替你說的事' }),
       el('ul', { style: 'margin:8px 0 4px 20px;padding:0;line-height:1.8' }, ['報價（客人問價錢，一律請他到你的官方 LINE 問）', '保證效果', '批評別家'].map(t => el('li', { text: t }))),
       el('p', { class: 'hint', text: '下面兩件事，我們預設也不會替你說。你有提供的話請打勾，我們才會講。' }),
-      tick('rush', '我可以接急件', '沒勾：我們不會替你答應急件'), rushBox, tick('trial', '我有提供免費試用或試用包', '沒勾：我們不會說有試用'),
+      tick('rush', '我可以接急件', '沒勾：我們不會提急件', '已勾：客人問到時，我們會說有接急件'), rushBox, tick('trial', '我有提供免費試用或試用包', '沒勾：我們不會提試用', '已勾：客人問到時，我們會說有試用'),
       field('cannot_more', '還有其他不要替你說的事（可以不填）', { max: 300, ph: '例：不要提到分期' }))]],
     [INV ? '最後三題，然後送出' : '最後確認，然後送出', [INV ? extraCard : el('div', { class: 'card' }, phrasesF),
       el('div', { class: 'card' }, field('ref_code', '推薦碼（沒有可以不填）', { max: 12, value: ((INV && INV.ref_code) || q.ref || '').toUpperCase() })),
       box, btn, el('p', { class: 'hint', text: INV ? '送出後馬上出現你的開通碼。' : '送出後不會馬上開始留言，要等我們審核通過。' })]]];
-  const pane = S.map((x, i) => { const d = el('div', {}, ...x[1]); d.dataset.step = i; d.hidden = true; return d; });
+  const pane = S.map((x, i) => { const d = el('div', {}, ...x[1]); d.dataset.step = i; d.hidden = true; for (const ev of ['input', 'click']) d.addEventListener(ev, e => { const o = document.getElementById('hx_here'); if (o && !(ev === 'click' && /^(INPUT|TEXTAREA|DIV|P|LABEL)$/.test(e.target.tagName) && e.target.type !== 'checkbox')) o.remove(); }, true); return d; });
   const head = el('div'), nav = el('div', { style: 'display:flex;gap:10px;margin-top:16px' });
   const okA = a => a.pick && (a.pick !== 4 || (a.own || '').length >= 4);
+  const step1 = () => !f.shop_name.value.trim() ? '請填店名' : (!reg.all && !reg.cities.length) ? '請選服務地區；全台都接的話，點「全台都接」' : !reg.modes.length ? '請選客人怎麼跟你成交：到店、到府或線上' : !/^[0-9+\-() ]{8,20}$/.test(half(f.phone.value.trim())) ? '請填可以聯絡到你的電話' : '';
   const checks = [
-    () => !f.shop_name.value.trim() ? '請填店名' : (!reg.all && !reg.cities.length) ? '請選服務地區；全台都接的話，點「全台都接」' : !reg.modes.length ? '請選客人怎麼跟你成交：到店、到府或線上' : !/^[0-9+\-() ]{8,20}$/.test(half(f.phone.value.trim())) ? '請填可以聯絡到你的電話' : '',
+    () => { const m = []; if (!f.shop_name.value.trim()) m.push('店名'); if (!/^[0-9+\-() ]{8,20}$/.test(half(f.phone.value.trim()))) m.push('聯絡電話'); if (!reg.all && !reg.cities.length) m.push('服務地區'); if (!reg.modes.length) m.push('客人怎麼跟你成交'); return m.length > 1 ? (m[0] === '店名' ? '請填店名' : m[0] === '聯絡電話' ? '請填可以聯絡到你的電話' : '請選服務地區') + '。這一頁還差 ' + m.length + ' 個：' + m.join('、') : step1(); },
     () => pick.job ? '' : INV ? '請選你的行業；清單沒有的話，點「沒有我的職業」輸入職業，馬上可以往下填' : (jobDesc.value.trim().length >= 4 ? '' : '請選你的行業；找不到的話，點「沒有我的職業」寫一句你在做什麼'),
     () => { if (!pick.job) return ''; if (extra.packs.length < 3) return '請先選口氣，至少 3 種'; const left = pick.answers.filter(a => !okA(a)).length; return left ? '「你會怎麼回客人」還有 ' + left + ' 題沒選，每題選一句最像你的' : ''; },
     () => { const hd = v => half(v.trim()).replace(/^https?:\/\/(www\.)?(threads\.(net|com)|instagram\.com)\//i, '').replace(/[\/?].*$/, '').replace(/^@+/, '').trim(), okH = v => /^[A-Za-z0-9._]{1,30}$/.test(hd(v)); return !okH(f.threads.value) ? '請填脆的帳號：是英文、數字那一串，不是顯示的名字。例如 @abc.shop，貼個人頁面的網址也可以' : !okH(f.ig.value) ? '請填 IG 帳號：是英文、數字那一串，例如 @abc.shop，貼個人頁面的網址也可以' : extra.rush && !extra.rush_speed ? '有勾可以接急件，請選急件最快多久' : ''; },
     () => ''];
   var cur = Math.min(S.length - 1, Math.max(0, Number(DRAFT.__step) || 0));
   function go(n, quiet) {
-    cur = n; pane.forEach((p, i) => { p.hidden = i !== cur; }); talkEmpty.hidden = !!pick.job;
+    cur = n; if (intro) intro.hidden = cur > 0; pane.forEach((p, i) => { p.hidden = i !== cur; }); talkEmpty.hidden = !!pick.job;
     head.replaceChildren(el('p', { class: 'hint', style: 'margin:0', text: '第 ' + (cur + 1) + ' 步，共 ' + S.length + ' 步' + (SEE ? '｜預覽模式：不檢查必填，也不會真的送出' : '') }),
       el('div', { style: 'height:8px;border-radius:8px;background:#E7DFCF;margin:6px 0 2px;overflow:hidden' }, el('div', { style: 'height:100%;border-radius:8px;background:var(--gold);width:' + Math.round((cur + 1) / S.length * 100) + '%' })),
       el('h2', { style: 'margin:12px 0 8px', text: S[cur][0] }));
@@ -582,10 +585,10 @@ async function viewApply(q) {
       cur < S.length - 1 ? el('button', { class: 'btn', type: 'button', style: 'flex:1', text: '下一步', onclick: () => { const o = document.getElementById('hx_here'); if (o) o.remove(); box.replaceChildren(); const m = SEE ? '' : checks[cur](); if (m) return stop(m); go(cur + 1); } }) : null].filter(Boolean));
     if (!quiet) { saveDraft(); window.scrollTo(0, 0); }
   }
+  var intro = el('div', { id: 'hx_intro' }, el('p', { style: 'margin:0 0 8px', text: '一共 5 步，大約 10 分鐘。中途離開沒關係，用同一支手機再進來，會接著填。' }), el('a', { id: 'hx_have', href: '#verify', style: 'display:inline-block;padding:6px 0;color:var(--navy)', text: '已經有開通碼？點這裡約時間' }));
   show(
-    el('h1', { text: '線上開通' }),
-    el('a', { class: 'btn line small', id: 'hx_have', href: '#verify', style: 'margin:0 0 12px', text: '我已經有開通碼' }),
-    el('p', { text: (INV ? '歡迎，這是給你的專屬開通連結。' : '') + '一共 5 步，大約 8 到 12 分鐘。中途離開沒關係，再點同一條連結會接著填。' }),
+    el('h1', { text: '填資料' }),
+    intro,
     head, ...pane, nav);
   go(cur, true);
   if (DKEY) { try { const d = JSON.parse(store.get(DKEY) || '{}'); for (const k in d) if (f[k] && typeof d[k] === 'string' && d[k] && !f[k].value) f[k].value = d[k]; } catch {} for (const k in f) f[k].addEventListener('change', saveDraft); }
@@ -625,7 +628,7 @@ async function loadMe() {
   ME = r; return ME;
 }
 function needKey() {
-  const inp = el('input', { id: 'lc', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 9, placeholder: '7 個數字', class: 'code', style: 'text-align:center' });
+  const inp = el('input', { id: 'lc', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 9, placeholder: '例 1234567', class: 'code', style: 'text-align:center' });
   const box = el('div');
   const go = el('button', { class: 'btn block', type: 'button', text: '進入我的店' });
   const run = async () => {
@@ -643,7 +646,7 @@ function needKey() {
     el('p', { text: '輸入你填完資料時拿到的開通碼。輸入一次，這支手機之後就會記得你。' }),
     ME && ME.error ? note('bad', ME.error) : null,
     el('div', { class: 'card' }, el('label', { for: 'lc', text: '開通碼' }), inp, el('div', { style: 'margin-top:12px' }, go), box),
-    el('p', { class: 'hint', text: '找不到開通碼？到官方 LINE 跟我們說一聲，馬上補給你。' }),
+    el('p', { class: 'hint', text: '找不到開通碼？到官方 LINE 跟我們說店名和電話，核對後補給你。' }),
     el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin-top:12px' }, el('a', { class: 'btn line', href: LINE_URL, text: '到 LINE 找我們' }), el('a', { class: 'btn line', href: '#apply', text: '還沒填資料，我要申請' })));
 }
 function shopHead() {
@@ -658,7 +661,7 @@ function statGrid(d) {
 }
 function pauseBox() {
   const s = ME.shop.status, box = el('div');
-  if (s !== 'active' && s !== 'paused') return el('div', { class: 'card' }, el('p', { text: s === 'trial' ? '目前是試做期，留言由我們逐則人工確認。' : '目前狀態：' + (STATUS[s] || [s])[0] + '。有問題請到 LINE 找我們。' }), el('a', { class: 'btn line small', href: LINE_URL, text: '到 LINE 找我們' }));
+  if (s !== 'active' && s !== 'paused') return el('div', { class: 'card' }, el('p', { text: s === 'trial' ? '你的店已經開通，我們正在幫你準備。有問題直接問我們。' : '目前狀態：' + (STATUS[s] || [s])[0] + '。有問題請到 LINE 找我們。' }), el('a', { class: 'btn line small', href: LINE_URL, text: '到 LINE 找我們' }));
   const on = s === 'active';
   const b = el('button', { class: 'btn ' + (on ? 'line' : ''), type: 'button', text: on ? '暫停海巡' : '恢復海巡' });
   b.addEventListener('click', async () => {
@@ -672,13 +675,13 @@ function pauseBox() {
 }
 function viewReport() {
   const lights = el('div'), starting = ME.shop.status === 'trial';
+  const off = ME.shop.status === 'paused' || ME.shop.status === 'overdue';
   if (starting) loadChain().then(x => { const n = setupLights(x && x.setup); if (n) lights.replaceChildren(n); });
   const yd = new Date(Date.now() + 8 * 3600000 - 86400000).toISOString().slice(0, 10);
   const yrow = (ME.days || []).find(d => String(d.day).slice(0, 10) === yd) || { found: 0, sent: 0, replied: 0, line_added: 0 };
   const tHas = ME.today && (ME.today.found || ME.today.sent || ME.today.replied || ME.today.line_added);
-  show(shopHead(), lights, el('h2', { text: tHas ? '今天' : '昨天（' + Number(yd.slice(5, 7)) + '/' + Number(yd.slice(8, 10)) + '）' }), statGrid(tHas ? ME.today : yrow),
-    el('p', { class: 'hint', text: '數字每天晚上 11 點多更新一次，所以白天看到的是昨天的成果。' }),
-    !ME.updated_at ? note('ok', '數字每天更新一次。剛開通的前一兩天還不會有資料。') : null,
+  show(shopHead(), lights, ...(!ME.updated_at ? [el('div', { class: 'card', id: 'hx_nodata' }, el('b', { text: '還沒有數字' }), el('p', { text: '開始替你留言之後，每天晚上 11 點多會更新一次，隔天早上就看得到。' }))] : [el('h2', { text: tHas ? '今天' : '昨天（' + Number(yd.slice(5, 7)) + '/' + Number(yd.slice(8, 10)) + '）' }), statGrid(tHas ? ME.today : yrow),
+    el('p', { class: 'hint', text: off ? '海巡目前停著，沒有替你留言，這些是停之前的數字。' : '數字每天晚上 11 點多更新一次，所以白天看到的是昨天的成果。' })]),
     el('h2', { text: '需要我們' }), pauseBox());
 }
 let RANGE = 'week';
@@ -689,6 +692,7 @@ function viewResults() {
   }));
   const rows = ME.days.map(d => el('tr', {}, el('td', { text: d.day.slice(5).replace('-', '/') }), el('td', { text: d.found }), el('td', { text: d.sent }), el('td', { text: d.replied }), el('td', { text: d.line_added === null ? '統計中' : d.line_added })));
   show(shopHead(), tabs, statGrid(ME[RANGE]),
+    RANGE === 'today' && !ME.today.found ? note('ok', '今天的數字要到晚上 11 點多才會出來。') : null,
     el('p', { class: 'hint', text: '「加進你的 LINE」是用你官方 LINE 的好友數變化來看，只能說跟海巡有相關，不能當成百分之百的證明。' }),
     el('h2', { text: '每天的數字' }),
     rows.length ? el('div', { class: 'card scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ['日期', '找到', '留言', '有回', '加 LINE'].map(t => el('th', { text: t })))), el('tbody', {}, rows))) : el('div', { class: 'card' }, el('p', { text: '還沒有資料。' })));
@@ -720,7 +724,7 @@ function viewOpen() {
   const pickCard = (id, href, t, d) => el('a', { id, href, class: 'card', style: 'display:block;text-decoration:none;color:inherit' }, el('b', { style: 'font-size:22px;color:var(--navy)', text: t }), el('p', { style: 'margin:6px 0 0', text: d }));
   show(el('h1', { text: '申請開通' }), el('p', { text: '你現在是哪一種？點一個。' }),
     pickCard('op_new', '#apply', '我還沒填資料', '大約 10 分鐘。填完馬上拿到開通碼，再跟我們約時間。'),
-    pickCard('op_have', '#verify', '我填好了', '輸入你的開通碼，跟我們約時間。'),
+    pickCard('op_have', '#verify', '我填好了', '手上有 7 個數字的開通碼，點這裡跟我們約時間。'),
     el('p', { class: 'hint', text: '約好時間，由我們幫你開通。開通之後，戰報、推薦好友、帳單、商家交流才會打開。' }));
 }
 // ---------- 還沒開通：四個功能先鎖著，告訴他走到哪一步 ----------
@@ -728,12 +732,11 @@ function viewLocked() {
   const row = (t, ok, now) => el('div', { class: 'row' }, el('span', { style: now ? 'font-weight:700;color:var(--navy)' : '', text: t }), el('span', { class: 'tag ' + (ok ? 'ok' : 'warn'), text: ok ? '完成' : now ? '你在這一步' : '還沒' }));
   show(el('h1', { text: '還在等我們幫你開通' }), el('p', { text: ME.shop.name + '，開通之後這裡就會打開。' }),
     el('div', { class: 'card', id: 'hx_where' }, row('1. 填資料', true), row('2. 拿到開通碼', true), row('3. 跟我們約時間', false, true), row('4. 我們幫你開通', false)),
-    el('p', { class: 'hint', style: 'margin:12px 0', text: '時間已經傳給我們了？不用再傳，我們會在官方 LINE 回你。' }),
     bookCard(ME.shop.name, store.get('hx_code') || null));
 }
 // ---------- 已經有開通碼：傳給官方 LINE、約時間 ----------
 function viewVerify() {
-  const inp = el('input', { id: 'vc', inputmode: 'numeric', autocomplete: 'off', maxlength: 9, placeholder: '7 個數字', class: 'code', style: 'text-align:center' }), box = el('div'), after = el('div');
+  const inp = el('input', { id: 'vc', inputmode: 'numeric', autocomplete: 'off', maxlength: 9, placeholder: '例 1234567', class: 'code', style: 'text-align:center' }), box = el('div'), after = el('div');
   const run = async () => {
     const code = inp.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '');
     box.replaceChildren(); after.replaceChildren();
@@ -743,13 +746,14 @@ function viewVerify() {
     store.set('hx_key', r.token); store.set('hx_code', code); ME = null;
     const os = await api6('open_state', { token: r.token });
     if (os.ok && os.status !== 'pending') return after.replaceChildren(note('ok', r.name + ' 已經開通了，不用再約時間。'), el('a', { class: 'btn block', href: '#report', text: '看我的戰報' }));
-    after.replaceChildren(bookCard(r.name, code)); after.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    noCode.hidden = true; after.replaceChildren(bookCard(r.name, code)); after.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
+  const noCode = el('div', { class: 'card' }, el('b', { text: '還沒有開通碼' }), el('p', { text: '要先填資料，填完才會有。' }), el('a', { class: 'btn line small', href: '#apply', text: '去填資料' }), el('p', { class: 'hint', style: 'margin-top:12px', text: '填過了但忘記開通碼？不用重填，到官方 LINE 跟我們說店名和電話，核對後補給你。' }), el('a', { class: 'btn line small', href: LINE_URL, text: '到 LINE 找我們' }));
   const go = el('button', { class: 'btn block', type: 'button', text: '下一步', onclick: run });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
   show(el('h1', { text: '約時間開通' }), el('p', { text: '先輸入你的 7 個數字，再選時間。' }),
     el('div', { class: 'card' }, el('label', { for: 'vc', text: '你的開通碼' }), inp, el('div', { style: 'margin-top:12px' }, go), box), after,
-    el('div', { class: 'card' }, el('b', { text: '還沒有開通碼' }), el('p', { text: '要先填資料，填完才會有。' }), el('a', { class: 'btn line small', href: '#apply', text: '去填資料' })));
+    noCode);
 }
 // ---------- 帳號登入：請店家在官方 LINE 留一個方便的半小時，由本場直接回他 ----------
 const showCode = c => c ? c.slice(0, 3) + ' ' + c.slice(3) : '';
@@ -764,17 +768,19 @@ function bookCard(name, code = null) {
   const go = el('a', { class: 'btn block', id: 'hx_line_time', target: '_blank', rel: 'noopener', text: '傳給官方 LINE', style: 'margin-top:12px' });
   let text = '';
   const bad = () => { if (!dsel.value) return '請先選日期'; if (!tsel.value) return '請先選幾點'; const n = twd(0); if (dsel.selectedIndex === 1 && Number(tsel.value.slice(0, 2)) * 60 + Number(tsel.value.slice(3)) <= n.getUTCHours() * 60 + n.getUTCMinutes()) return '這個時間已經過了，請選晚一點'; return ''; };
-  const upd = () => { msg.replaceChildren(); text = lineText(name, code, dsel.value && tsel.value ? dsel.value + ' ' + tsel.selectedOptions[0].textContent : '（請在上面選）'); pre.textContent = text; go.href = lineHref(text); };
+  const upd = () => { msg.replaceChildren(); text = lineText(name, code, dsel.value && tsel.value ? dsel.value + ' ' + tsel.selectedOptions[0].textContent : '（請在上面選）'); pre.textContent = text; go.href = lineHref(text); go.style.opacity = dsel.value && tsel.value ? '1' : '.5'; };
+  const last = store.get('hx_when');
   dsel.addEventListener('change', upd); tsel.addEventListener('change', upd); upd();
-  go.addEventListener('click', e => { const b = bad(); if (b) { e.preventDefault(); msg.replaceChildren(note('bad', b)); } });
+  go.addEventListener('click', e => { const b = bad(); if (b) { e.preventDefault(); msg.replaceChildren(note('bad', b)); } else store.set('hx_when', dsel.value + ' ' + tsel.selectedOptions[0].textContent); });
   const list = a => el('ul', { style: 'margin:6px 0 0 20px;padding:0;line-height:1.75' }, a.map(t => el('li', { text: t })));
   return el('div', { class: 'card', id: 'hx_book' }, el('b', { text: '約時間開通' }),
-    el('p', { text: '選一個你方便的半小時，按「傳給官方 LINE」，再按一次傳送。我們會在 LINE 回你可不可以。' }),
+    el('p', { text: '選一個你方便的半小時，按「傳給官方 LINE」，再按一次傳送。傳出去還不算約好，等我們在 LINE 回你才算。' }),
     el('div', { class: 'grid2' }, el('div', {}, el('label', { for: 'bk_day', text: '哪一天' }), dsel), el('div', {}, el('label', { for: 'bk_time', text: '幾點' }), tsel)),
+    last ? note('ok', '你上次選的是 ' + last + '。已經在 LINE 傳出去的話，等我們回你就好；想改時間，重新選再傳一次。') : null,
     pre, go, msg,
     el('button', { class: 'btn line small', type: 'button', style: 'margin-top:10px', text: '沒有跳到 LINE？複製這段話', onclick: async () => { const b = bad(); if (b) return msg.replaceChildren(note('bad', b)); try { await navigator.clipboard.writeText(text); msg.replaceChildren(note('ok', '已複製，貼到官方 LINE 傳出去就好')); } catch { msg.replaceChildren(note('bad', '複製不了，請長按上面那段話選取')); } } }),
     el('b', { style: 'display:block;margin-top:16px', text: '時間到之前，請先準備好' }), list(['IG 和脆的帳號、密碼。先自己登入一次，確定能用。', '手機放身邊，IG 或脆可能會傳簡訊碼給你。']),
-    el('b', { style: 'display:block;margin-top:10px', text: '時間到了這樣做' }), list(['在官方 LINE 傳帳號和密碼給我們。', '收到 IG／脆簡訊碼，也馬上傳過來。', '我們回「登入好了」之後，長按剛剛那幾則訊息，按「收回」。']),
+    el('b', { style: 'display:block;margin-top:10px', text: '時間到了這樣做' }), list(['在官方 LINE 傳帳號和密碼給我們。', '收到 IG／脆簡訊碼，也馬上傳過來。我們只會在約好的時間跟你要，其他時間有人要，一律不要給。', '我們回「登入好了」之後，長按剛剛那幾則訊息，按「收回」。']),
     el('p', { style: 'margin:10px 0 0;font-weight:700;color:var(--bad)', text: '請不要提早傳密碼，約好的時間到了再傳。' }));
 }
 function setupLights(list) {
@@ -800,26 +806,28 @@ async function viewRefer() {
     const l = location.origin + location.pathname + '#apply&inv=' + x.token;
     const say = '我在用「海巡留人系統」，它會幫店家在脆上接住正在找他的客人。這是我給你的開通連結，大約 10 分鐘，填完會拿到開通碼：' + l;
     const done = el('div');
-    box.replaceChildren(note('ok', '邀請連結做好了，已經帶上你的推薦碼。一條連結只能給一位朋友用，14 天內有效。'),
-      el('p', { class: 'hint', style: 'word-break:break-all', text: l }),
-      el('button', { class: 'btn small', type: 'button', text: '複製邀請訊息', onclick: async () => { try { await navigator.clipboard.writeText(say); done.replaceChildren(note('ok', '已複製，貼給朋友就可以了。')); } catch { done.replaceChildren(note('ok', '請長按上面的連結複製。')); } } }), done);
+    box.replaceChildren(note('ok', '邀請連結做好了，已經帶上你的推薦碼。一條連結只能給一位朋友用，14 天內有效。再邀請一位會做新的連結，之前給出去的照樣能用。'),
+      el('p', { style: 'word-break:break-all;padding:12px 14px;border-radius:12px;background:var(--cream)', text: say }),
+      el('button', { class: 'btn small', type: 'button', text: '複製邀請訊息', onclick: async () => { try { await navigator.clipboard.writeText(say); done.replaceChildren(note('ok', '已複製，貼給朋友就可以了。')); } catch { done.replaceChildren(note('ok', '請長按上面那段話複製。')); } } }), done);
   });
   const copy = el('button', { class: 'btn', type: 'button', text: '複製我的推薦連結' });
   copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); box.replaceChildren(note('ok', '已複製，貼給朋友就可以了。')); } catch { box.replaceChildren(note('ok', '請長按下面的連結複製。')); } });
   const counted = c.directs.filter(x => x.slot);
   const node = (t, sub, kind) => el('div', { class: 'tnode ' + (kind || '') }, el('b', { text: t }), sub ? el('small', { text: sub }) : null);
-  const mine = (x) => { const i = c.income.find(y => y.from === x.name && y.kind !== 'upline'); return x.status === 'left' ? '已退出' : i ? '我拿 ' + i.pct + '%' : (x.slot ? '這個月還沒有' : '還沒轉正式'); };
-  const tree = el('div', { class: 'tree' },
-    node(c.upline || '公司', c.upline ? '我的上一位' : '我沒有上一位', 'top'), el('div', { class: 'tarrow', 'aria-hidden': 'true', text: '↓' }),
-    node(s.name, c.out ? '已出局獨立' : '已帶 ' + counted.length + ' 位', 'me'),
-    c.directs.length ? el('div', { class: 'tarrow', 'aria-hidden': 'true', text: '↓' }) : null,
-    c.directs.length ? el('div', { class: 'trow' }, c.directs.map(x => node(x.name, (x.slot ? '第 ' + x.slot + ' 位｜' : '') + mine(x), x.status === 'left' ? 'off' : ''))) : null);
+  const mine = (x) => { const i = c.income.find(y => y.from === x.name && y.kind !== 'upline'); return x.status === 'left' ? '已退出' : i ? '我拿 ' + i.pct + '%' : (x.slot ? '這個月還沒付' : '還沒開始收費'); };
+  const arrow = () => el('div', { class: 'tarrow', 'aria-hidden': 'true', text: '↓' });
+  const kids = (a) => a.length ? [arrow(), el('div', { class: 'trow' }, a.map(x => node(x.name, (x.slot ? '第 ' + x.slot + ' 位｜' : '') + mine(x), x.status === 'left' ? 'off' : '')))] : [];
+  const upNode = node(c.upline || '公司', c.upline ? '我的上一位' : '我沒有上一位', 'top'), meNode = node(s.name, c.out ? '已出局獨立' : '已帶 ' + counted.length + ' 位', 'me');
+  const first = c.directs.filter(x => x.slot && x.slot <= 2), later = c.directs.filter(x => !(x.slot && x.slot <= 2));
+  const tree = c.out ? el('div', {}, el('div', { class: 'tree' }, meNode, ...kids(later)), el('p', { class: 'hint', style: 'margin:16px 0 8px', text: '你出局獨立後，你最先帶的兩位改排到上一位底下，但他們繳月費時，你一樣拿 ' + R.first + '%。' }), el('div', { class: 'tree' }, upNode, ...kids(first)))
+    : el('div', { class: 'tree' }, upNode, arrow(), meNode, ...kids(c.directs));
   const state = c.out ? '你已經帶滿三位，出局獨立了。從第 3 位起，每一位你都拿 ' + R.full + '%。'
     : counted.length === 0 ? '帶進來的第 1、2 位，你各拿 ' + R.first + '%。帶到第 3 位就出局獨立，之後每一位拿 ' + R.full + '%。'
-    : '你已經帶了 ' + counted.length + ' 位，再 ' + Math.max(1, 3 - counted.length) + ' 位就出局獨立，之後每一位拿 ' + R.full + '%。';
+    : (counted.length >= 3 ? '你已經帶了 ' + counted.length + ' 位。' : '你已經帶了 ' + counted.length + ' 位，再 ' + (3 - counted.length) + ' 位就出局獨立，之後每一位拿 ' + R.full + '%。');
+  const wait = c.directs.filter(x => !x.slot && x.status !== 'left').length;
   show(shopHead(),
     el('h2', { text: '介紹朋友，每個月有回饋' }),
-    el('div', { class: 'card' }, el('p', { style: 'margin:0', text: state }),
+    el('div', { class: 'card' }, el('p', { style: 'margin:0', text: state }), wait ? el('p', { class: 'hint', text: '另外有 ' + wait + ' 位還沒開始收費，開始收費才算進來。' }) : null,
       c.referrer && c.referrer !== c.upline ? el('p', { class: 'hint', text: '當初帶你進來的是 ' + c.referrer + '，他已經出局獨立，所以你現在掛在 ' + (c.upline || '公司') + ' 底下。' }) : null),
     el('div', { class: 'card' }, el('b', { text: '我的位置' }), tree),
     el('h2', { text: '我從誰的月費拿到回饋' }),
@@ -827,8 +835,8 @@ async function viewRefer() {
       : el('p', { style: 'margin:0', text: '這個月還沒有。對方那個月有繳月費，才會出現在這裡。' }),
       el('p', { class: 'hint', text: '每一位分開算，從每個人身上最多拿 ' + R.full + '%。' })),
     el('h2', { text: '我帶進來的人' }),
-    el('div', { class: 'card' }, c.directs.length ? c.directs.map(x => el('div', { class: 'row' }, el('span', { text: x.name + (x.slot ? '（第 ' + x.slot + ' 位）' : '') + (x.out ? '・已出局獨立' : '') }), el('span', { class: 'tag ' + (x.paying ? 'ok' : x.status === 'left' ? 'bad' : 'warn'), text: x.st || '—' })))
-      : el('p', { style: 'margin:0', text: '還沒有。按下面的「邀請朋友加入」，把連結傳給朋友，他填完就會排在你底下。' })),
+    el('div', { class: 'card' }, c.directs.length ? c.directs.map(x => el('div', { class: 'row' }, el('span', { text: x.name + (x.slot ? '（第 ' + x.slot + ' 位）' : '') + (x.out ? '・已出局獨立' : '') }), el('span', { class: 'tag ' + (x.paying ? 'ok' : x.status === 'left' ? 'bad' : 'warn'), text: (x.st || '—').replace('還沒轉正式', '還沒開始收費') })))
+      : el('p', { style: 'margin:0', text: '還沒有。按下面的「邀請朋友加入」，把連結傳給朋友，他填完、開始收費後就會排在你底下。' })),
     c.under.length ? [el('h2', { text: '補到我底下的人' }), el('div', { class: 'card' }, c.under.map(x => el('div', { class: 'row' }, el('span', { text: x.name + '（原本是 ' + x.from + ' 帶的）' }), el('span', { class: 'tag ' + (x.paying ? 'ok' : 'warn'), text: x.st || '—' }))), el('p', { class: 'hint', text: '帶他們的人出局獨立了，所以他們改掛到你底下。' }))] : null,
     el('div', { class: 'card' }, el('b', { text: '邀請朋友加入' }),
       el('p', { text: '按一下就產生一條專屬連結，裡面已經帶好你的推薦碼。朋友點進去填完，就會自動排在你底下，不用再另外填介紹人。' }),
@@ -841,16 +849,16 @@ async function viewRefer() {
 function viewBill() {
   const b = ME.billing, st = ME.shop.status;
   const months = b.paid_months || [];
-  const now = b.internal ? '自己的品牌，不用繳' : st === 'left' ? '已退出' : b.this_month_paid ? '這個月已付' : st === 'overdue' ? '逾期，補繳中' : '這個月還沒付';
+  const now = b.internal ? '自己的品牌，不用繳' : st === 'left' ? '已退出' : st === 'trial' ? '還沒開始收費' : b.this_month_paid ? '這個月已付' : st === 'overdue' ? '逾期沒繳' : '這個月還沒付';
   show(shopHead(), el('h2', { text: '這個月' }),
     el('div', { class: 'card' },
       el('div', { class: 'row' }, el('span', { text: '月費' }), el('b', { text: b.monthly_fee ? b.monthly_fee.toLocaleString() + ' 元' : '依你的方案' })),
-      el('div', { class: 'row' }, el('span', { text: '繳費狀況' }), el('span', { class: 'tag ' + (b.internal || b.this_month_paid ? 'ok' : 'bad'), text: now })),
+      el('div', { class: 'row' }, el('span', { text: '繳費狀況' }), el('span', { class: 'tag ' + (b.internal || b.this_month_paid ? 'ok' : st === 'trial' ? 'warn' : 'bad'), text: now })),
       el('div', { class: 'row' }, el('span', { text: '推薦回饋' }), el('a', { href: '#refer', text: '看我從誰拿到回饋' })),
-      st === 'overdue' ? el('p', { class: 'hint', text: '月費已逾期，海巡先暫停。請在 ' + b.grace_days + ' 天內補繳，過了就會退出，退出後不能再加入。' }) : null),
+      st === 'overdue' ? el('p', { class: 'hint', text: '月費已逾期，海巡先暫停。逾期後有 ' + b.grace_days + ' 天可以補繳，過了就會退出，退出後不能再加入。' }) : null),
     b.internal ? null : el('h2', { text: '繳費紀錄' }),
     b.internal ? null : el('div', { class: 'card' }, months.length ? months.map(m => el('div', { class: 'row' }, el('span', { text: m.replace('-', ' 年 ') + ' 月' }), el('span', { class: 'tag ok', text: '已付' }))) : el('p', { text: '還沒有繳費紀錄。' })),
-    el('p', { class: 'hint', text: '每月 ' + b.due_day + ' 號前繳月費。目前由我們人工對帳，收到後會幫你記上去。' }),
+    el('p', { class: 'hint', style: 'margin:12px 0', text: st === 'trial' ? '開始收費之前，我們會先在官方 LINE 跟你說。' : '每月 ' + b.due_day + ' 號前繳月費。目前由我們人工對帳，收到後會幫你記上去。' }),
     el('a', { class: 'btn line', href: LINE_URL, text: '到 LINE 找我們' }));
 }
 
