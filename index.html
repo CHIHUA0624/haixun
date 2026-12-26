@@ -577,7 +577,7 @@ async function viewApply(q) {
       tick('rush', '我可以接急件', '沒勾：我們不會提急件', '已勾：客人問到時，我們會說有接急件'), rushBox, tick('trial', '我有提供免費試用或試用包', '沒勾：我們不會提試用', '已勾：客人問到時，我們會說有試用'),
       field('cannot_more', '還有其他不要替你說的事（可以不填）', { max: 300, ph: '例：不要提到分期' }))]],
     [INV ? '最後三題，然後送出' : '最後確認，然後送出', [INV ? extraCard : el('div', { class: 'card' }, phrasesF),
-      el('div', { class: 'card', style: CH === 'self' ? 'display:none' : '' }, field('ref_code', '推薦碼（沒有可以不填）', { max: 12, value: CH === 'self' ? '' : ((INV && INV.ref_code) || q.ref || '').toUpperCase() })),
+      CH === 'self' ? el('div', { class: 'card' }, el('b', { text: '介紹人：皇后殿' }), el('p', { class: 'hint', style: 'margin:6px 0 0', text: '已經幫你帶好了，不用填推薦碼。' }), el('div', { style: 'display:none' }, field('ref_code', '推薦碼', { max: 12, value: '' }))) : el('div', { class: 'card' }, field('ref_code', '推薦碼（沒有可以不填）', { max: 12, value: ((INV && INV.ref_code) || q.ref || '').toUpperCase() })),
       box, btn, el('p', { class: 'hint', text: INV ? '送出後馬上出現你的開通碼。' : '送出後不會馬上開始留言，要等我們審核通過。' })]]];
   const pane = S.map((x, i) => { const d = el('div', {}, ...x[1]); d.dataset.step = i; d.hidden = true; for (const ev of ['input', 'click']) d.addEventListener(ev, e => { const o = document.getElementById('hx_here'); if (o && !(ev === 'click' && /^(INPUT|TEXTAREA|DIV|P|LABEL)$/.test(e.target.tagName) && e.target.type !== 'checkbox')) o.remove(); }, true); return d; });
   const head = el('div'), nav = el('div', { style: 'display:flex;gap:10px;margin-top:16px' });
