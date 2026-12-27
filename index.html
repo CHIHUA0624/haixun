@@ -610,7 +610,7 @@ async function viewApply(q) {
     ['你做哪一行', [el('div', { class: 'card' }, jobBox)]],
     ['你會怎麼回客人', [packCard, talkBox, talkEmpty]],
     ['你的帳號', [el('div', { class: 'card' },
-      el('p', { style: 'margin:0 0 16px;padding:12px 14px;border:1px solid #e2a84b;border-radius:12px;background:#fff8ea;line-height:1.7', text: '帳號請務必填正確，脆和 IG 都要填兩次。開通時，我們會拿這裡填的帳號，跟你交給我們的帳號做比對，系統才能把兩邊連起來。因為填寫不正確而無法正確連動，不在我們的責任範圍內。' }),
+      el('p', { style: 'margin:0 0 16px;padding:12px 14px;border:1px solid #e2a84b;border-radius:12px;background:#fff8ea;line-height:1.7', text: '帳號請填正確，脆和 IG 都要填兩次。開通時系統會拿這裡填的帳號，跟你交給我們的帳號比對，一樣才會開始。不一樣的話，系統會先停著，在 LINE 請你按一下確認是哪一個，確認後才開始，開始的時間會往後延。' }),
       field('threads', '脆的帳號名稱（只要名稱，不用密碼）', { ph: '例：@abc.shop', max: 60, hint: '先讓我們認識你的帳號。密碼不在這裡填，填完後會請你約一個時間再處理。貼個人頁面的網址也可以。' }), mineBox('threads', '脆', okHdl, h => 'https://www.threads.net/@' + h), again('threads', '脆的帳號'),
       igWrap,
       field('official_line', '你店裡的官方 LINE（還沒有可以先空著）', { ph: '例：@abc1234', max: 80, hint: '留言會把客人帶到這裡。還沒有的話，開通那天跟我們說。' }), mineBox('official_line', '官方 LINE', okLine, v => v.charAt(0) === '@' ? 'https://line.me/R/ti/p/' + encodeURIComponent(v) : v)),
