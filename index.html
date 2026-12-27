@@ -571,7 +571,7 @@ async function viewApply(q) {
   const igWrap = el('div', {}, field('ig', 'IG 的帳號名稱（只要名稱，不用密碼）', { ph: '例：@abc.shop', max: 60, hint: 'IG 和脆是兩個帳號，請分開填，就算名稱一樣也要填。客人想看作品時，我們從這裡挑給他。' }), mineBox('ig', ' IG', okHdl, h => 'https://www.instagram.com/' + h + '/'), again('ig', ' IG 的帳號'));
   igSame.addEventListener('change', () => { igs.on = igSame.checked; igWrap.hidden = igs.on; saveDraft(); });
   // 開放哪幾種口氣，以海巡規則母版「三、口氣包」啟用中的為準；母版加開才在這裡加名字
-  const OPEN_PACKS = ['坦白型', '鄰居大哥型', '自嘲老闆型', '過來人型', '專業白話型', '收尾導流型'];
+  const OPEN_PACKS = ['坦白型', '鄰居大哥型', '自嘲老闆型', '過來人型', '專業白話型', '收尾導流型', '俏皮小編型', '接梗型', '溫柔姐姐型', '同病相憐型'];
   const PACKS = [
     ['坦白型', '老實講，不裝懂', '會滑一小時的人，通常已經比過三家了。最容易踩的坑是只看照片、沒問細節，想問的直接丟官方 LINE。'],
     ['鄰居大哥型', '像住附近的人在閒聊', '滑一小時眼睛都花了吧。就在附近而已，有空過來坐坐，官方 LINE 先打聲招呼。'],
