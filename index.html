@@ -324,19 +324,10 @@ async function viewApply(q) {
     const draw = () => {
       const id = okOf(f[key].value);
       if (!id) { wrap.replaceChildren(); return; }
-      const done = mine[key] === id;
-      const yes = el('button', { type: 'button', class: done ? 'btn small' : 'btn line small', style: 'flex:1;margin-top:0', text: done ? '✓ 這是我的' : '這是我的' });
-      yes.addEventListener('click', () => {
-        if (!done && seen[key] !== id) { tip.textContent = '請先點左邊「打開看看」，看到的是你自己的' + label + '，再回來按這顆。'; tip.style.color = '#a33'; return; }
-        mine[key] = done ? '' : id; saveMine(); draw();
-      });
-      const open = el('a', { class: 'btn line small', style: 'flex:1;margin-top:0', href: urlOf(id), target: '_blank', rel: 'noopener', text: '打開看看' });
+      const open = el('a', { class: 'btn line small', style: 'display:block;margin-top:0;text-align:center', href: urlOf(id), target: '_blank', rel: 'noopener', text: '打開看看' });
       open.addEventListener('click', () => { seen[key] = id; saveMine(); });
-      const later = mine[key] === id && skip[key] === id;
-      const tip = el('p', { class: 'hint', style: 'margin:0 0 8px', text: later ? '這一格先記下來，開通那天我們會跟你一起核對。' : done ? '已確認，這是你的' + label + '。' : key === 'threads' ? '先點「打開看看」，看到的是你自己的脆，再回來按「這是我的」。' : '一樣先「打開看看」，再按「這是我的」。' });
-      const out = el('a', { href: '#', style: 'display:block;margin-top:10px;font-size:13px;color:var(--mute,#666);text-decoration:underline', text: later ? '我看得到了，改成自己確認' : '打不開、或看不到自己的頁面？按這裡，改由我們幫你核對' });
-      out.addEventListener('click', e => { e.preventDefault(); if (later) { skip[key] = ''; mine[key] = ''; } else { skip[key] = id; mine[key] = id; } saveMine(); draw(); });
-      wrap.replaceChildren(...[tip, later ? null : el('div', { style: 'display:flex;gap:8px' }, open, yes), done && !later ? null : out].filter(Boolean));
+      const tip = el('p', { class: 'hint', style: 'margin:0 0 8px', text: key === 'threads' ? '想確認有沒有填對，可以點「打開看看」。不按也可以，直接往下填。' : '一樣可以「打開看看」，不按也可以。' });
+      wrap.replaceChildren(tip, open);
     };
     f[key].addEventListener('input', draw); f[key].addEventListener('change', draw); setTimeout(draw, 0);
     return wrap;
@@ -507,7 +498,6 @@ async function viewApply(q) {
     const th = handle(body.threads), ig = handle(body.ig);
     if (!/^[A-Za-z0-9._]{1,30}$/.test(th)) return stop(whyBad(f.threads.value, '脆的帳號') + (/^[A-Za-z0-9._]{1,30}$/.test(ig) ? '' : '。下面 IG 那一格也要一起改'));
     if (!/^[A-Za-z0-9._]{1,30}$/.test(ig)) return stop(whyBad(f.ig.value, 'IG 帳號'));
-    if (!SEE && mineWhy()) return stop(mineWhy());
     if (extra.rush && !extra.rush_speed) return stop('有勾可以接急件，請選急件最快多久');
     if (INV) {
       if (!pick.job) return stop('請選你的行業；清單沒有的話，點「沒有我的職業」輸入職業，馬上可以往下填');
@@ -628,7 +618,7 @@ async function viewApply(q) {
     () => { const m = []; if (!f.shop_name.value.trim()) m.push('店名'); if (!/^[0-9+\-() ]{8,20}$/.test(half(f.phone.value.trim()))) m.push('聯絡電話'); if (!reg.all && !reg.cities.length) m.push('服務地區'); if (!reg.modes.length) m.push('客人怎麼跟你成交'); return m.length > 1 ? (m[0] === '店名' ? '請填店名' : m[0] === '聯絡電話' ? '請填可以聯絡到你的電話' : '請選服務地區') + '。這一頁還差 ' + m.length + ' 個：' + m.join('、') : step1(); },
     () => pick.job ? '' : INV ? '請選你的行業；清單沒有的話，點「沒有我的職業」輸入職業，馬上可以往下填' : (jobDesc.value.trim().length >= 4 ? '' : '請選你的行業；找不到的話，點「沒有我的職業」寫一句你在做什麼'),
     () => { if (!pick.job) return ''; if (extra.packs.length < 3) return '請先選口氣，至少 3 種'; const left = pick.answers.filter(a => !okA(a)).length; return left ? '「你會怎麼回客人」還有 ' + left + ' 題沒選，每題選一句最像你的' : ''; },
-    () => { const hd = v => half(v.trim()).replace(/^https?:\/\/(www\.)?(threads\.(net|com)|instagram\.com)\//i, '').replace(/[\/?].*$/, '').replace(/^@+/, '').trim(), okH = v => /^[A-Za-z0-9._]{1,30}$/.test(hd(v)); return !okH(f.threads.value) ? whyBad(f.threads.value, '脆的帳號') + (okH(f.ig.value) ? '' : '。下面 IG 那一格也要一起改') : !okH(f.ig.value) ? whyBad(f.ig.value, 'IG 帳號') : mineWhy() ? mineWhy() : extra.rush && !extra.rush_speed ? '有勾可以接急件，請選急件最快多久' : ''; },
+    () => { const hd = v => half(v.trim()).replace(/^https?:\/\/(www\.)?(threads\.(net|com)|instagram\.com)\//i, '').replace(/[\/?].*$/, '').replace(/^@+/, '').trim(), okH = v => /^[A-Za-z0-9._]{1,30}$/.test(hd(v)); return !okH(f.threads.value) ? whyBad(f.threads.value, '脆的帳號') + (okH(f.ig.value) ? '' : '。下面 IG 那一格也要一起改') : !okH(f.ig.value) ? whyBad(f.ig.value, 'IG 帳號') : extra.rush && !extra.rush_speed ? '有勾可以接急件，請選急件最快多久' : ''; },
     () => ''];
   var cur = Math.min(S.length - 1, Math.max(0, Number(DRAFT.__step) || 0));
   function go(n, quiet) {
