@@ -224,7 +224,7 @@ function viewHome() {
 let BANK = null, TDEMO = {};
 // 題目最多 10 題（HUA 2026-12-29 定）；口氣示範用掉的那一題不再出一次
 const QMAX = 10;
-function cutQ(name, job) { if (!job || !Array.isArray(job.q) || job.cut) return job; const dq = TDEMO[name] && TDEMO[name].q; const rest = job.q.filter(x => x.q !== dq); job.q = (rest.length >= QMAX ? rest : job.q).slice(0, QMAX); job.cut = true; return job; }
+function cutQ(name, job) { if (!job || !Array.isArray(job.q) || job.cut) return job; const dq = TDEMO[name] && TDEMO[name].q; const rest = job.q.filter(x => x.q !== dq); job.q = (rest.length ? rest : job.q).slice(0, QMAX); job.cut = true; return job; }
 async function loadBank() {
   if (BANK) return BANK;
   try { const r = await fetch('bank.json'); BANK = await r.json(); } catch { BANK = { cats: [], jobs: {} }; }
