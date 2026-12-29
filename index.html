@@ -215,17 +215,21 @@ function viewHome() {
       el('div', { class: 'card' }, el('b', { text: '帶進你的 LINE' }), el('p', { text: '有興趣的人加你的官方 LINE，由你自己成交。' })),
       el('div', { class: 'card' }, el('b', { text: '每天看戰報' }), el('p', { text: '找到幾個人、留了幾則、幾個人回，隨時看得到。想停隨時可以按暫停。' }))),
     el('h2', { text: '開通只要十分鐘' }),
-    el('div', { class: 'card dark' }, el('p', { text: '填店名、選行業，再用 20 題選出最像你的說話方式。填完不用馬上給帳號密碼。開通後前幾天先試跑，只幫你找人、把留言寫好；要正式替你留言時，會先在官方 LINE 問你。' }), el('a', { class: 'btn', href: applyHref(), text: '去填資料' })),
+    el('div', { class: 'card dark' }, el('p', { text: '填店名、選行業，再用 10 題選出最像你的說話方式。填完不用馬上給帳號密碼。開通後前幾天先試跑，只幫你找人、把留言寫好；要正式替你留言時，會先在官方 LINE 問你。' }), el('a', { class: 'btn', href: applyHref(), text: '去填資料' })),
     el('p', { class: 'hint' }, '有問題直接在 LINE 問我們：', el('a', { href: LINE_URL, text: '加入官方帳號' }))
   );
 }
 
 // ---------- 開通 ----------
 let BANK = null, TDEMO = {};
+// 題目最多 10 題（HUA 2026-12-29 定）；口氣示範用掉的那一題不再出一次
+const QMAX = 10;
+function cutQ(name, job) { if (!job || !Array.isArray(job.q) || job.cut) return job; const dq = TDEMO[name] && TDEMO[name].q; const rest = job.q.filter(x => x.q !== dq); job.q = (rest.length >= QMAX ? rest : job.q).slice(0, QMAX); job.cut = true; return job; }
 async function loadBank() {
   if (BANK) return BANK;
   try { const r = await fetch('bank.json'); BANK = await r.json(); } catch { BANK = { cats: [], jobs: {} }; }
   try { const r2 = await fetch('tone.json'); TDEMO = (await r2.json()) || {}; } catch { TDEMO = {}; }
+  for (const k in BANK.jobs) cutQ(k, BANK.jobs[k]);
   return BANK;
 }
 const STYLE_NAMES = ['', '直接回答', '先接住情緒', '帶去官方 LINE', '我自己寫', '我沒有做這項'];
@@ -281,7 +285,7 @@ async function viewApply(q) {
   const waitPage = (j) => {
     const code = j.bind_code, pretty = code.slice(0, 3) + ' ' + code.slice(3), cbox = el('div'), back = el('div');
     show(el('h1', { text: '題目準備中' }),
-      el('p', { text: '我們正在替「' + j.job_name + '」準備 20 題，大約 1 小時內會好。好了之後回到同一條邀請連結，題目就會出現。' }),
+      el('p', { text: '我們正在替「' + j.job_name + '」準備題目，大約 1 小時內會好。好了之後回到同一條邀請連結，題目就會出現。' }),
       j.bound ? note('ok', '官方 LINE 已經收到你的號碼，題目好了會在 LINE 通知你。') : null,
       j.bound ? null : el('div', { class: 'card dark', style: 'text-align:center' }, el('p', { text: '想收到通知，請把這 6 個數字傳給官方 LINE' }), el('div', { class: 'code', style: 'font-size:40px;color:var(--gold)', text: pretty })),
       j.bound ? null : el('div', { class: 'steps' },
@@ -653,7 +657,7 @@ async function viewApply(q) {
   jobBox.replaceChildren(el('p', { class: 'hint', text: '行業清單讀取中…' }));
   loadBank().then(() => {
     if (DRAFT.__gen) { BANK.jobs[DRAFT.__gen] = genBank(DRAFT.__gen); pick.gen = DRAFT.__gen; pick.job = DRAFT.__gen; pick.cat = ''; pick.none = false; }
-    else if (JOB && JOB.status === 'ready' && JOB.bank && Array.isArray(JOB.bank.q)) { BANK.jobs[JOB.job_name] = JOB.bank; pick.job = JOB.job_name; pick.cat = ''; pick.none = false; }
+    else if (JOB && JOB.status === 'ready' && JOB.bank && Array.isArray(JOB.bank.q)) { BANK.jobs[JOB.job_name] = cutQ(JOB.job_name, JOB.bank); pick.job = JOB.job_name; pick.cat = ''; pick.none = false; }
     else if (DRAFT.__job && BANK.jobs[DRAFT.__job]) { pick.job = DRAFT.__job; pick.cat = DRAFT.__cat || ''; }
     drawJobs(); if (pick.job) drawTalk(); talkEmpty.hidden = !!pick.job;
   });
@@ -1043,7 +1047,7 @@ async function viewAdmin() {
     };
     const list = (C.ok && C.invites ? C.invites : []).map(i => { const st = i.used_at ? ['已開通：' + (i.merchant_name || ''), 'ok'] : (new Date(i.expires_at) < new Date() ? ['過期了', 'bad'] : ['還沒填', 'warn']);
       return el('div', { class: 'row' }, el('span', { text: (i.shop_name || '沒寫店名') + '｜' + fmtTime(i.created_at) }), el('span', { class: 'tag ' + st[1], text: st[0] })); });
-    return el('div', { class: 'card' }, el('p', { class: 'hint', text: '按下去會產生一條專屬連結。店家點連結、填完資料和 20 題，才會拿到開通碼，不用我們再按通過。' }),
+    return el('div', { class: 'card' }, el('p', { class: 'hint', text: '按下去會產生一條專屬連結。店家點連結、填完資料和 10 題，才會拿到開通碼，不用我們再按通過。' }),
       el('div', { class: 'grid2' }, nm, rc), el('div', { style: 'margin-top:10px' }, el('button', { class: 'btn', type: 'button', text: '發邀請', onclick: mk })), res,
       list.length ? [el('b', { style: 'display:block;margin-top:14px', text: '最近發出的邀請' }), list] : null);
   })();
