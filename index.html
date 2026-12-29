@@ -601,8 +601,8 @@ async function viewApply(q) {
       el('div', { class: 'tabs' }, PACKS.map(x => { const on = extra.packs.includes(x.k); return el('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', 'data-pack': x.k, text: x.k.replace(/型$/, ''), onclick: () => { let full = false; if (on) { if (extra.packs.length > 1) extra.packs = extra.packs.filter(k => k !== x.k); } else if (extra.packs.length >= 5) full = true; else extra.packs.push(x.k); saveDraft(); drawPack(full); if (!full) redrawTalk(); } }); })),
       full ? note('bad', '最多 5 種。想換的話，先點掉一種再選。') : note(extra.packs.length < 3 ? 'bad' : 'ok', '已選 ' + extra.packs.length + ' 種：' + extra.packs.join('、') + (extra.packs.length < 3 ? '（還要再選 ' + (3 - extra.packs.length) + ' 種）' : '')),
       el('p', { style: 'font-weight:700;color:var(--navy);margin:12px 0 4px', text: dm ? '同一個客人問：' + dm.q : '例如客人留言：朋友推薦你們，我滑了一小時你們的帳號' }),
-      el('p', { class: 'hint', style: 'margin:0 0 4px', text: '下面是同一個問題，用你選的每一種口氣回一次，整句都不一樣。' }),
-      ...extra.packs.map(k => { const P = PACKS.find(x => x.k === k); return el('div', { 'data-demo': k, style: 'margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0;font-weight:700;color:var(--navy)', text: k + '｜' + P.d }), el('p', { style: 'margin:4px 0 0', text: dm && dm.a[OPEN_PACKS.indexOf(k)] ? dm.a[OPEN_PACKS.indexOf(k)] : P.a })); }),
+      el('p', { class: 'hint', style: 'margin:0 0 4px', text: dm && dm.solo ? dm.solo : '下面是同一個問題，用你選的每一種口氣回一次，整句都不一樣。句子裡提到的做法只是示範，實際留言會照你店裡的資料寫。' }),
+      ...(dm && dm.solo ? ['坦白型'] : extra.packs).map(k => { const P = PACKS.find(x => x.k === k); return el('div', { 'data-demo': k, style: 'margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0;font-weight:700;color:var(--navy)', text: k + '｜' + P.d }), el('p', { style: 'margin:4px 0 0', text: dm && dm.a[OPEN_PACKS.indexOf(k)] ? dm.a[OPEN_PACKS.indexOf(k)] : P.a })); }),
       el('p', { class: 'hint', text: '對方生氣、難過、客訴，或提到健康、錢的困難時，不管你選什麼，一律用坦白型，不開玩笑。' })].filter(Boolean));
   };
   drawPack();
