@@ -468,7 +468,7 @@ async function viewApply(q) {
     const old = document.getElementById('hx_here'); if (old) old.remove();
     const map = [['再填一次脆的帳號', two.threads], ['脆的帳號兩次', two.threads], ['再填一次 IG 的帳號', two.ig], ['IG 的帳號兩次', two.ig], ['推薦碼', f.ref_code], ['這支電話已經', f.phone], ['請填店名', f.shop_name], ['服務地區', regBox], ['怎麼跟你成交', regBox], ['聯絡到你的電話', f.phone], ['你的行業', jobBox], ['客人常問你的話', f.customer_phrases], ['題沒選', talkBox], ['請先選口氣', packCard], ['一半以上', jobBox], ['脆的帳號', f.threads], ['IG 帳號', f.ig], ['官方 LINE 還沒確認', f.official_line], ['店裡真的發生過', f.life_stories], ['最在意什麼', f.cares_about], ['急件最快多久', document.getElementById('q_rush_speed')], ['一天最多留幾則', document.getElementById('q_daily_limit')], ['我知道你們是這樣做的', document.getElementById('f_agree')]];
     const hit = map.find(m => t.includes(m[0]) && m[1]);
-    if (!hit) return box.scrollIntoView({ block: 'center' });
+    if (!hit || !hit[1].isConnected) return box.scrollIntoView({ block: 'center' });
     const tg = hit[1], here = note('bad', '這裡還沒好：' + t); here.id = 'hx_here';
     { const pn = tg.closest && tg.closest('[data-step]'); if (pn && Number(pn.dataset.step) !== cur) go(Number(pn.dataset.step), true); }
     const host = tg.id === 'f_agree' ? tg.closest('label') || tg : tg;
@@ -513,8 +513,6 @@ async function viewApply(q) {
     if (extra.rush && !extra.rush_speed) return stop('有勾可以接急件，請選急件最快多久');
     if (INV) {
       if (!pick.job) return stop('請選你的行業；清單沒有的話，點「沒有我的職業」輸入職業，馬上可以往下填');
-      if ((body.life_stories || '').length < 6) return stop('最後一步：請寫 1 到 3 件店裡真的發生過的事，短短一句也可以');
-      if ((body.cares_about || '').length < 2) return stop('最後一步：請選或寫你最在意什麼');
       if (!extra.daily_limit) return stop('最後一步：請選一天最多留幾則');
       if (!extra.agreed) return stop('最後一步：請勾「我知道你們是這樣做的」');
       const jobI = pick.job ? BANK.jobs[pick.job] : null;
@@ -620,7 +618,7 @@ async function viewApply(q) {
       el('p', { class: 'hint', text: '下面兩件事，我們預設也不會替你說。你有提供的話請打勾，我們才會講。' }),
       tick('rush', '我可以接急件', '沒勾：我們不會提急件', '已勾：客人問到時，我們會說有接急件'), rushBox, tick('trial', '我有提供免費試用或試用包', '沒勾：我們不會提試用', '已勾：客人問到時，我們會說有試用'),
       field('cannot_more', '還有其他不要替你說的事（可以不填）', { max: 300, ph: '例：不要提到分期' }))]],
-    [INV ? '最後三題，然後送出' : '最後確認，然後送出', [INV ? extraCard : el('div', { class: 'card' }, phrasesF),
+    ['最後確認，然後送出', [INV ? extraCard : el('div', { class: 'card' }, phrasesF),
       CH === 'self' ? el('div', { class: 'card' }, el('b', { text: '介紹人：皇后殿' }), el('p', { class: 'hint', style: 'margin:6px 0 0', text: '已經幫你帶好了，不用填推薦碼。皇后殿不會因為介紹你而拿到任何分潤。' }), el('div', { style: 'display:none' }, field('ref_code', '推薦碼', { max: 12, value: '' }))) : el('div', { class: 'card' }, field('ref_code', '推薦碼（沒有可以不填）', { max: 12, value: ((INV && INV.ref_code) || q.ref || '').toUpperCase() })),
       box, btn, el('p', { class: 'hint', text: INV ? '送出後馬上出現你的開通碼。' : '送出後不會馬上開始留言，要等我們審核通過。' })]]];
   const pane = S.map((x, i) => { const d = el('div', {}, ...x[1]); d.dataset.step = i; d.hidden = true; for (const ev of ['input', 'click']) d.addEventListener(ev, e => { const o = document.getElementById('hx_here'); if (o && !(ev === 'click' && /^(INPUT|TEXTAREA|DIV|P|LABEL)$/.test(e.target.tagName) && e.target.type !== 'checkbox')) o.remove(); }, true); return d; });
