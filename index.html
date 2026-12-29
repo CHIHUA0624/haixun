@@ -430,7 +430,7 @@ async function viewApply(q) {
     talkBox.replaceChildren(
      el('div', { class: 'card' },
       el('b', { text: '選最像你會說的那句' }),
-      el('p', { class: 'hint', text: '下面 ' + qs.length + (job.gen ? ' 題是每一行都會遇到的客人問法。' : ' 題都是脆上真的有人問的話。') + '這裡看的是你習慣怎麼回：直接回答、先接住情緒，還是帶去官方 LINE。每題選最像你會做的那一種；都不像就自己寫；你沒有做的項目，請選「我沒有做這項」。口氣用你上面選的那幾種。' }),
+      el('p', { class: 'hint', text: '下面 ' + qs.length + (job.gen ? ' 題是每一行都會遇到的客人問法。' : ' 題都是客人常問的話。') + '這裡看的是你習慣怎麼回：直接回答、先接住情緒，還是帶去官方 LINE。每題選最像你會做的那一種；都不像就自己寫；你沒有做的項目，請選「我沒有做這項」。口氣用你上面選的那幾種。' }),
       body));
     redrawTalk = draw; drawPack();
     draw();
