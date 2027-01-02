@@ -162,16 +162,16 @@ async function api6(action, body = {}) {
   } catch { return { ok: false, error: '連不上系統，請檢查網路後再試一次' }; }
 }
 const GENQ = [
-  { q: '請問怎麼收費', a: ['費用看你的需求和狀況，先說你想做什麼，我直接跟你講怎麼算。', '問價錢很正常，最怕做完才發現跟想的不一樣。先說說你的狀況。', '收費方式和細節在官方 LINE，把你的狀況傳過來我幫你看。'] },
-  { q: '第一次找你們，要先準備什麼', a: ['不用特別準備，把你現在的狀況和想要的結果講清楚就可以。', '第一次都會緊張，沒關係，你想到什麼問什麼，我一樣一樣回。', '第一次的注意事項我整理在官方 LINE，加了直接傳給你。'] },
-  { q: '最快什麼時候可以', a: ['要看當週的時間，你先說你方便的時段，我對一下就知道。', '很急的話先跟我說原因，能幫你喬的我會盡量喬。', '時間表在官方 LINE 最準，傳你方便的日子過來我幫你排。'] },
-  { q: '我之前找別家，結果不滿意', a: ['先讓我看之前做成什麼樣，才知道能不能處理、要怎麼處理。', '花了錢又不滿意真的很悶。你先說哪裡不對，我聽完再給建議。', '之前的狀況傳到官方 LINE，我看過再老實跟你說能做到哪。'] },
-  { q: '有沒有做過的例子可以看', a: ['有，做過的例子都留著，你想看哪一種類型我找給你。', '想先看例子是對的，看了才知道合不合你的想法。', '例子放在官方 LINE，加了之後跟我說想看哪一種。'] },
-  { q: '我還在比較，可以先問問題嗎', a: ['可以，儘管問。比較清楚再決定，本來就應該這樣。', '慢慢比沒關係，選錯比較麻煩。你最在意哪一點？我先講那個。', '問題多的話到官方 LINE 一次問完，我一條一條回你。'] },
-  { q: '做完之後有問題怎麼辦', a: ['做完有問題直接找我，哪些情況會處理，事前都會先講清楚。', '會擔心這個很正常，做完找不到人最氣。我們這邊找得到人。', '後續有狀況，在官方 LINE 傳照片或說明給我，我看了回你。'] },
-  { q: '我不太懂這個，會不會被亂推', a: ['不會。你需要什麼我講什麼，不需要的我會直接說不用。', '不懂才更要問清楚。我會用白話講，聽不懂就再問，不用客氣。', '不放心的話先到官方 LINE 聊，問完覺得不適合也沒關係。'] },
-  { q: '你們跟別家差在哪', a: ['每家做法不一樣，我只講我們怎麼做，你比過再決定。', '會這樣問代表你有做功課。你最在意哪一點？我針對那個回。', '我們的做法整理在官方 LINE，你看完有問題再問我。'] },
-  { q: '我住比較遠，也可以找你們嗎', a: ['先說你在哪一區，我直接跟你講方不方便、要怎麼配合。', '距離遠會猶豫很正常，先說你的位置，我幫你想比較省事的方式。', '把你的地區傳到官方 LINE，我看了回你可不可以。'] }];
+  { q: '請問怎麼收費', a: ['費用看你的需求和狀況，沒辦法一個數字講完。你想做什麼，到官方 LINE 說，我直接算給你。', '問價錢很正常，最怕做完才發現跟想的不一樣。你的狀況先到官方 LINE 說。', '價錢差最多的，常是你還沒想到的細節。把狀況傳到官方 LINE，我一項一項列給你。'] },
+  { q: '第一次找你們，要先準備什麼', a: ['不用特別準備，把現在的狀況和想要的結果講清楚就好。先到官方 LINE 跟我說。', '第一次都會緊張，沒關係。想到什麼問什麼，到官方 LINE 我一樣一樣回。', '第一次最容易漏的是照片和尺寸這類資料。要準備哪些，官方 LINE 有清單。'] },
+  { q: '最快什麼時候可以', a: ['要看當週的時間。你方便的時段傳到官方 LINE，我對一下就知道。', '很急的話先說原因，能幫你喬的我會盡量喬。日期到官方 LINE 說。', '想排得快，時間給得越有彈性越好排。你哪幾天可以，傳到官方 LINE。'] },
+  { q: '我之前找別家，結果不滿意', a: ['要先看之前做成什麼樣，才知道能不能處理。照片或經過傳到官方 LINE。', '花了錢又不滿意，真的很悶。哪裡不對，到官方 LINE 慢慢說，我聽完再給建議。', '不滿意的原因，有時是一開始沒講清楚要什麼。你原本想要的，到官方 LINE 跟我說。'] },
+  { q: '有沒有做過的例子可以看', a: ['有，做過的例子都留著。想看哪一種，到官方 LINE 說，我找給你。', '想先看例子是對的，看了才知道合不合。喜歡的類型到官方 LINE 跟我說。', '看例子的時候，找跟你狀況接近的最準。你的情況傳到官方 LINE，我挑給你。'] },
+  { q: '我還在比較，可以先問問題嗎', a: ['可以，儘管問，比清楚再決定。問題到官方 LINE 一次丟過來。', '慢慢比沒關係，選錯比較麻煩。你最在意哪一點，到官方 LINE 說，我先講那個。', '比較的時候，最容易漏掉之後誰負責。這個我們怎麼做，官方 LINE 有寫。'] },
+  { q: '做完之後有問題怎麼辦', a: ['做完有問題直接找我，哪些情況會處理，事前會先講清楚。內容在官方 LINE。', '會擔心這個很正常，做完找不到人最氣。我們找得到，有狀況到官方 LINE 說。', '事後的問題，事前講好最不會有爭議。我們的做法寫在官方 LINE，可以先看。'] },
+  { q: '我不太懂這個，會不會被亂推', a: ['不會，你需要什麼我講什麼，不需要的我會直說不用。想問的到官方 LINE。', '不懂才更要問清楚，我會用白話講。聽不懂就再問，到官方 LINE 不用客氣。', '怕被亂推，就先問哪些可以不用做。這個到官方 LINE 問我，我直接告訴你。'] },
+  { q: '你們跟別家差在哪', a: ['每家做法不一樣，我只講我們怎麼做，你比過再決定。內容在官方 LINE。', '會這樣問代表你有做功課。你最在意哪一點，到官方 LINE 說，我針對那個回。', '差別常常不在價錢，在沒寫出來的細節。我們的細節，官方 LINE 都列出來了。'] },
+  { q: '我住比較遠，也可以找你們嗎', a: ['要看你在哪一區，有些地方真的不方便。位置傳到官方 LINE，我直說可不可以。', '距離遠會猶豫很正常。你的位置到官方 LINE 說，我幫你想省事的做法。', '住得遠不一定要跑一趟，有些事線上就能先處理。你的情況到官方 LINE 說。'] }];
 const genBank = (name) => ({ q: GENQ, kw: name + ' 推薦、' + name + ' 請問、' + name + ' 想問', car: [], gen: true });
 async function api4(action, body = {}) {
   try {
@@ -232,7 +232,7 @@ async function loadBank() {
   for (const k in BANK.jobs) cutQ(k, BANK.jobs[k]);
   return BANK;
 }
-const STYLE_NAMES = ['', '直接回答', '先接住情緒', '帶去官方 LINE', '我自己寫', '我沒有做這項'];
+const STYLE_NAMES = ['', '先講答案', '先接心情', '先點出他沒想到的', '我自己寫', '我沒有做這項'];
 const NOT_OFFERED = '（我沒有做這項）';
 const RUSH = ['當天', '隔天', '3 天內', '一週內', '看狀況，到官方 LINE 問'];
 const WAYS = ['一律用你品牌自己的身分說話，不假裝路人推薦你。', '不買帳號、不養假帳號、不買讚。', '每則留言抓對方講的內容來回，不貼一樣的話。', '有人問是不是機器人，我們會老實說有用工具幫忙。', '不確定你做不做得到的事，我們不會替你答應。', '同一則貼文，同行業最多兩家去留言，講法不會一樣，讓客人自己選。'];
@@ -430,7 +430,7 @@ async function viewApply(q) {
     talkBox.replaceChildren(
      el('div', { class: 'card' },
       el('b', { text: '選最像你會說的那句' }),
-      el('p', { class: 'hint', text: '下面 ' + qs.length + (job.gen ? ' 題是每一行都會遇到的客人問法。' : ' 題都是客人常問的話。') + '這裡看的是你習慣怎麼回：直接回答、先接住情緒，還是帶去官方 LINE。每題選最像你會做的那一種；都不像就自己寫；你沒有做的項目，請選「我沒有做這項」。口氣用你上面選的那幾種。' }),
+      el('p', { class: 'hint', text: '下面 ' + qs.length + (job.gen ? ' 題是每一行都會遇到的客人問法。' : ' 題都是客人常問的話。') + '這裡看的是你習慣怎麼開頭：先講答案、先接他的心情，還是先點出他沒想到的事。不管哪一種，每一句最後都會給客人一個到官方 LINE 找你的理由，不會把話講死。每題選最像你會說的那一句；都不像就自己寫；你沒有做的項目，請選「我沒有做這項」。口氣用你上面選的那幾種。' }),
       body));
     redrawTalk = draw; drawPack();
     draw();
@@ -590,7 +590,7 @@ async function viewApply(q) {
     ['店家日常型', '講店裡的小事', '店裡的日常都放在這個帳號了，滑一小時應該快看完了。剩下的官方 LINE 聊。'],
     ['捧場型', '真心稱讚對方', '願意花一小時認真看的客人不多，謝謝你。想知道更多，官方 LINE 都在。'],
     ['俏皮小編型', '流行句型，輕鬆好玩', '滑一小時，小編的存貨都被你看光了。新的在官方 LINE。'],
-    ['收尾導流型', '自然帶去官方 LINE', '謝謝朋友，也謝謝你滑這麼久。細節官方 LINE 比較好講。']].map(x => ({ k: x[0], d: x[1], a: x[2] })).filter(x => OPEN_PACKS.includes(x.k));
+    ['收尾導流型', '話最少，直接請他來聊', '謝謝朋友，也謝謝你滑這麼久。細節官方 LINE 比較好講。']].map(x => ({ k: x[0], d: x[1], a: x[2] })).filter(x => OPEN_PACKS.includes(x.k));
   extra.packs = (Array.isArray(extra.packs) ? extra.packs : []).filter(k => PACKS.some(x => x.k === k)).slice(0, 5); if (!extra.packs.length) extra.packs = ['坦白型'];
   const packCard = el('div', { class: 'card' });
   const drawPack = (full) => {
@@ -601,7 +601,7 @@ async function viewApply(q) {
       el('div', { class: 'tabs' }, PACKS.map(x => { const on = extra.packs.includes(x.k); return el('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', 'data-pack': x.k, text: x.k.replace(/型$/, ''), onclick: () => { let full = false; if (on) { if (extra.packs.length > 1) extra.packs = extra.packs.filter(k => k !== x.k); } else if (extra.packs.length >= 5) full = true; else extra.packs.push(x.k); saveDraft(); drawPack(full); if (!full) redrawTalk(); } }); })),
       full ? note('bad', '最多 5 種。想換的話，先點掉一種再選。') : note(extra.packs.length < 3 ? 'bad' : 'ok', '已選 ' + extra.packs.length + ' 種：' + extra.packs.join('、') + (extra.packs.length < 3 ? '（還要再選 ' + (3 - extra.packs.length) + ' 種）' : '')),
       el('p', { style: 'font-weight:700;color:var(--navy);margin:12px 0 4px', text: dm ? '同一個客人問：' + dm.q : '例如客人留言：朋友推薦你們，我滑了一小時你們的帳號' }),
-      el('p', { class: 'hint', style: 'margin:0 0 4px', text: dm && dm.solo ? dm.solo : '下面是同一個問題，用你選的每一種口氣回一次，整句都不一樣。句子裡提到的做法只是示範，實際留言會照你店裡的資料寫。' }),
+      el('p', { class: 'hint', style: 'margin:0 0 4px', text: dm && dm.solo ? dm.solo : '下面是同一個問題，用你選的每一種口氣回一次，整句都不一樣，但每一種最後都會請客人到官方 LINE 找你。句子裡提到的做法只是示範，實際留言會照你店裡的資料寫。' }),
       ...(dm && dm.solo ? ['坦白型'] : extra.packs).map(k => { const P = PACKS.find(x => x.k === k); return el('div', { 'data-demo': k, style: 'margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--cream)' }, el('p', { style: 'margin:0;font-weight:700;color:var(--navy)', text: k + '｜' + P.d }), el('p', { style: 'margin:4px 0 0', text: dm && dm.a[OPEN_PACKS.indexOf(k)] ? dm.a[OPEN_PACKS.indexOf(k)] : P.a })); }),
       el('p', { class: 'hint', text: '對方生氣、難過、客訴，或提到健康、錢的困難時，不管你選什麼，一律用坦白型，不開玩笑。' })].filter(Boolean));
   };
@@ -975,7 +975,7 @@ async function viewAdmin() {
     el('p', { text: '客人常問：' + (a.customer_phrases || '沒填') }), el('p', { text: '官方 LINE：' + (a.official_line || '沒填') }), el('p', { text: '平常會說：' + (a.tone_line || '沒填') }),
     el('p', { text: '不能說：' + (a.cannot_say || '沒填') }), el('p', { text: '推薦碼：' + (a.ref_code_used || '沒有') }),
     el('p', { text: '行業：' + (a.occupation || (a.job_desc ? '題庫沒有，他自己寫：' + a.job_desc : '沒選')) }),
-    el('p', { text: '說話方式：' + (a.reply_style ? (STYLE_NAMES[a.reply_style.main] || '沒選') + (a.reply_style.counts ? '為主（專業直說 ' + a.reply_style.counts.direct + ' 題、先接住情緒 ' + a.reply_style.counts.warm + ' 題、帶去官方 LINE ' + a.reply_style.counts.line + ' 題、自己寫 ' + a.reply_style.counts.own + ' 題）' : '') : '沒選') }),
+    el('p', { text: '說話方式：' + (a.reply_style ? (STYLE_NAMES[a.reply_style.main] || '沒選') + (a.reply_style.counts ? '為主（先講答案 ' + a.reply_style.counts.direct + ' 題、先接心情 ' + a.reply_style.counts.warm + ' 題、先點出他沒想到的 ' + a.reply_style.counts.line + ' 題、自己寫 ' + a.reply_style.counts.own + ' 題）' : '') : '沒選') }),
     a.reply_style && a.reply_style.picks ? a.reply_style.picks.filter(k => k.pick === 4 && k.own).map(k => el('p', { class: 'hint', text: '他自己寫的回法｜' + k.q + ' → ' + k.own })) : null,
     el('p', { text: '海巡要找的字：' + (a.patrol_keywords || '還沒有') }),
     el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
@@ -1082,7 +1082,7 @@ async function viewBoard() {
     return el('div', { class: 'card' }, el('div', { class: 'row' }, el('b', { text: i.shop_name || '沒寫店名' }), el('span', { class: 'tag ' + cls, text: st })),
       el('p', { class: 'hint', text: '發出：' + fmtTime(i.created_at) + (i.new_job ? '｜自己輸入的職業：' + i.new_job : '') + (tip ? '｜' + tip : '') }));
   });
-  const SN = { direct: '專業直說', warm: '先接住情緒', line: '帶去官方 LINE', own: '自己寫', skip: '沒有做' };
+  const SN = { direct: '先講答案', warm: '先接心情', line: '先點出他沒想到的', own: '自己寫', skip: '沒有做' };
   const shops = (r.shops || []).filter(m => !m.internal).map(m => {
     const c = m.style_counts || {}; const style = Object.keys(SN).filter(k => c[k]).map(k => SN[k] + ' ' + c[k] + ' 題').join('、') || '沒有資料';
     const rows = [['負責人／電話', (m.owner_name || '沒填') + '／' + (m.phone || '沒填')], ['地區與成交方式', m.region || '沒填'], ['行業', (m.occupation || '沒填') + (m.job_desc ? '（' + m.job_desc + '）' : '')],
